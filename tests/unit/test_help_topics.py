@@ -93,7 +93,13 @@ def test_topic_index_lists_bootstrap_topics():
     assert "plugins" in text
     assert "all" in text
     assert "project (" not in text
-    assert "--help-topic=" in text
+    assert "cuppa help {TOPIC|FLAG}" in text
+    assert "cuppa --help-topic={TOPIC|FLAG}" in text
+    assert "example: cuppa help output" in text
+    assert "example: cuppa help --terse-output" in text
+    assert "example: cuppa --help-topic=--terse-output" in text
+    assert "Bare --help / -h after -D is still SCons' flat dump." in text
+    assert "short form" not in text
     assert "develop (" in text
     assert "dependencies (" in text
     assert "boost (" in text

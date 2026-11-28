@@ -1109,12 +1109,60 @@ def format_topic_index_lines( width: int = 78 ) -> list[str]:
             _append_index_topic( lines, child, first, carried, width )
         if not last:
             lines.append( as_subdued( stub ) )
+    lines.extend( _index_usage_footer_lines() )
+    return lines
+
+
+def _styled_help_invocation( form: str ) -> str:
+    """Colour a dig-in invocation: plain ``cuppa``, info-bold verb/flag, green union."""
+    union = _styled_choice_union( ( "TOPIC", "FLAG" ) )
+    if form == "help":
+        return (
+                "cuppa "
+                + as_emphasised( as_info( "help" ) )
+                + " "
+                + union
+        )
+    return (
+            "cuppa "
+            + as_emphasised( as_info( "--help-topic" ) )
+            + as_emphasised( as_info( "=" ) )
+            + union
+    )
+
+
+def _index_usage_footer_lines() -> list[str]:
+    """How to dig into a topic or flag after the index tree."""
+    tee, elbow, pipe, gap = storage.glyphs()
+    stub = pipe.rstrip()
+    entries = [
+            ( "invoke", _styled_help_invocation( "help" ) ),
+            ( "invoke", _styled_help_invocation( "flag" ) ),
+            ( "example", "example: cuppa help output" ),
+            ( "example", "example: cuppa help --terse-output" ),
+            ( "example", "example: cuppa --help-topic=--terse-output" ),
+    ]
+    lines = [
+            "",
+            as_subdued(
+                    "To view flag help for a given topic or specific flag use:"
+            ),
+            as_subdued( stub ),
+    ]
+    total = len( entries )
+    for index, ( kind, payload ) in enumerate( entries ):
+        last = index == total - 1
+        first = elbow if last else tee
+        if kind == "example":
+            lines.append( as_subdued( first ) + _paint_example_leaf( payload ) )
+        else:
+            lines.append( as_subdued( first ) + payload )
+        if not last:
+            lines.append( as_subdued( stub ) )
     lines.extend( [
             "",
             as_subdued(
-                    "Pass --help-topic=<topic>, --help-topic=--flag, or "
-                    "cuppa help ... (short form). Bare --help / -h after -D "
-                    "is still SCons' flat dump."
+                    "Bare --help / -h after -D is still SCons' flat dump."
             ),
             "",
     ] )

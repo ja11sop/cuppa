@@ -62,12 +62,12 @@ cuppa --help-topic=output
 cuppa -D --help-topic=project
 ----
 
-`cuppa help`, `cuppa help configure`, and `cuppa help --save-conf` are optional
-short forms for the same reports. Bare `cuppa help` / `--help-topic=` print the
-**index**. When an SConstruct is findable they load it with `-D` (then exit, no
-build) so tip `cuppa.add_option` counts and tip-constructed package topics are
-honest. Outside a project tree the early catalog is used and the `project`
-node is omitted. The index nests:
+Bare `cuppa help` / `--help-topic=` print the **index**, then show how to dig
+in with `cuppa help {TOPIC|FLAG}` or `cuppa --help-topic={TOPIC|FLAG}`. When an
+SConstruct is findable the index loads it with `-D` (then exit, no build) so tip
+`cuppa.add_option` counts and tip-constructed package topics are honest.
+Outside a project tree the early catalog is used and the `project` node is
+omitted. The index nests:
 
 * `all` — every non-tip catalog flag (**excludes** tip `project`)
   **├** `core` — Cuppa family topics (`build`, `scons`, `configure`,
