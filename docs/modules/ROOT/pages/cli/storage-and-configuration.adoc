@@ -5,6 +5,10 @@ Cuppa separates generated build targets, generated reports, retrieved dependency
 downloads. You can move each root independently or move the shared dependency/download pair with
 one option.
 
+TIP: Terminal topic help: `cuppa help storage` / `cuppa help configure`
+(or `--help-topic=storage` / `--help-topic=configure`). Hub map:
+xref:cli-reference.adoc#cli-help-topic-map[CLI reference — Detailed reference].
+
 == Storage roots
 
 [cols="3,3,4"]

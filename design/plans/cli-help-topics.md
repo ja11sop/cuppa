@@ -320,7 +320,9 @@ remain for weaker adjacency.
     SConstruct load to appear (same as `project`).
 12. Nested `cuppa help` index + topic `plugins`. **Done**
 13. Discoverability hooks: `--info` tip + SCons flat `-h` trailer. **Done**
-14. Align Antora CLI hub with the same topic ids (cross-links both ways).
+14. Align Antora CLI hub with the same topic ids (cross-links both ways). **Done**
+    — hub map on `cli-reference.adoc#cli-help-topic-map`; each `cli/*.adoc`
+    child TIP points at matching `cuppa help` topics.
 15. Bare `--help` TOC product call; optional pager / fuzzy; optional shared runtime
     constraint table.
 
@@ -366,5 +368,5 @@ remain for weaker adjacency.
 | Discoverability: `--info` + SCons `-h` trailer → `cuppa help` | **Done** |
 | Tip location/package topics nest under `project` (name = dep id) | **Done** |
 | `project` → `project-local` / `project-dependencies` nest + union dump | **Done** |
-| Antora topic id alignment | Partial — `cli-reference.adoc` + `dependencies-and-develop.adoc` |
+| Antora topic id alignment | **Done** — hub `#cli-help-topic-map` + TIP on every `cli/*.adoc` child |
 | Pager / fuzzy match | Todo |

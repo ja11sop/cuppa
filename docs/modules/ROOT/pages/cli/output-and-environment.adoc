@@ -4,6 +4,9 @@
 A Cuppa command combines SCons progress, Cuppa status, native build commands, and child-process
 output. These options let you change one layer without accidentally hiding another.
 
+TIP: Terminal topic help: `cuppa help output` (or `--help-topic=output`). Hub map:
+xref:cli-reference.adoc#cli-help-topic-map[CLI reference — Detailed reference].
+
 == Output controls
 
 [cols="3,7"]

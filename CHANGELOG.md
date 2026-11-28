@@ -49,8 +49,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Quince stay under ``plugins``. Location / GitLab package flags use
   semantic metavars (``VERSION``, ``REGISTRY_URL``, ``DEVELOP_PATH``, …)
   instead of dest-derived names. ``topics=`` / ``help_spec=`` are documented
-  under Extending cuppa. Bare ``cuppa --help`` / ``-h`` still use SCons'
-  flat dump after ``-D``. Plan: ``design/plans/cli-help-topics.md``.
+  under Extending cuppa. Antora CLI hub maps each child page to the matching
+  terminal topic ids (``cli-reference.adoc#cli-help-topic-map``); every
+  ``cli/*.adoc`` child TIP points at ``cuppa help <topic>``. Bare
+  ``cuppa --help`` / ``-h`` still use SCons' flat dump after ``-D``. Plan:
+  ``design/plans/cli-help-topics.md``.
 
 - ``StagePackageLibraries`` / ``CollectPackageLibraries`` copy Cuppa package
   shared libraries next to tip programs (sibling ``lib/``; Windows: beside the

@@ -5,6 +5,10 @@ Cuppa report options control two related decisions: which report artefacts to em
 source links in those reports should point. The source-link policy is session-wide unless a
 report-specific override is set.
 
+TIP: Terminal topic help: `cuppa help reports` (source-link / provider hosts).
+Profiles report flags also appear under `cuppa help cxx-profiles`. Hub map:
+xref:cli-reference.adoc#cli-help-topic-map[CLI reference — Detailed reference].
+
 [[reports-link-style]]
 == Source-link styles
 

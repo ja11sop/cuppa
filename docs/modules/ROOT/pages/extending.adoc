@@ -96,7 +96,9 @@ In-tree Cuppa modules use `cuppa.core.options.add_option` (not tip-local) with
 the same kwargs. Alias prose `Deprecated alias for --flag.` / `Alias for --flag.`
 folds under the canonical option. See
 https://github.com/ja11sop/cuppa/blob/master/design/plans/cli-help-topics.md[cli-help-topics]
-and xref:cli-reference.adoc#discovering-the-available-options[Discovering the available options].
+xref:cli-reference.adoc#discovering-the-available-options[Discovering the available options],
+and the page ↔ topic map under
+xref:cli-reference.adoc#cli-help-topic-map[CLI reference — Detailed reference].
 
 == Module auto-registration
 
