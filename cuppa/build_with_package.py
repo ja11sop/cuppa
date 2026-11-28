@@ -60,6 +60,7 @@ class base(object):
                 topics=( cls._name, ),
                 topic_order=5,
                 dependency_kind=package_kind,
+                metavar="PACKAGE_MANAGER",
                 help=cls._name + ' package manager to use',
         )
 

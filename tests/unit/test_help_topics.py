@@ -429,6 +429,39 @@ def test_run_registers_tip_deps_before_help_exit( monkeypatch ):
     _reset_registered_package_options_for_tests()
 
 
+def test_dependency_option_metavars_are_semantic( monkeypatch ):
+    from cuppa.core import options as cuppa_options
+    from cuppa.build_with_location import location_dependency
+    from cuppa.build_with_package import (
+            _reset_registered_package_options_for_tests,
+            package_dependency,
+    )
+
+    help_topics.reset_help_catalog_state()
+    _reset_registered_package_options_for_tests()
+    monkeypatch.setattr( cuppa_options.SCons.Script, "AddOption", lambda *a, **k: None )
+    Fmt = package_dependency(
+            "fmtlib_fmt",
+            package_manager="gitlab",
+            registry="https://gitlab.example/api/v4",
+            package="fmt",
+            version="1.0.0",
+    )
+    Fmt.add_options( cuppa_options.add_tip_dependency_option )
+    Moo = location_dependency( "moo" )
+    Moo.add_options( cuppa_options.add_tip_dependency_option )
+    plain = strip_ansi( help_topics.format_topic_help( "fmtlib_fmt" ) )
+    assert "--fmtlib_fmt-gitlab-version=VERSION" in plain
+    assert "--fmtlib_fmt-gitlab-registry=REGISTRY_URL" in plain
+    assert "--fmtlib_fmt-package-manager=PACKAGE_MANAGER" in plain
+    assert "FMTLIB_FMT_GITLAB_VERSION" not in plain
+    plain_moo = strip_ansi( help_topics.format_topic_help( "moo" ) )
+    assert "--moo-location=LOCATION" in plain_moo
+    assert "--moo-linktype=LINKTYPE" in plain_moo
+    help_topics.reset_help_catalog_state()
+    _reset_registered_package_options_for_tests()
+
+
 def test_run_resolves_bare_tip_dep_name_to_topic( monkeypatch ):
     """``cuppa help fmtlib_fmt`` must become a topic after tip deps register."""
     from cuppa import construct

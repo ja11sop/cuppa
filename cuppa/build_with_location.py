@@ -87,6 +87,7 @@ class base(object):
                 topics=topics,
                 topic_order=10,
                 dependency_kind=kind,
+                metavar="LOCATION",
                 help=cls._name + ' location to build against',
         )
 
@@ -99,6 +100,7 @@ class base(object):
                 topics=topics,
                 topic_order=20,
                 dependency_kind=kind,
+                metavar="DEVELOP_PATH",
                 help=cls._name + ' location to build against when in develop mode',
         )
 
@@ -111,6 +113,7 @@ class base(object):
                 topics=topics,
                 topic_order=30,
                 dependency_kind=kind,
+                metavar="BRANCH_PATH",
                 help=(
                         cls._name
                         + ' branch_path to build against if using path-based '
@@ -128,6 +131,7 @@ class base(object):
                 topics=topics,
                 topic_order=40,
                 dependency_kind=kind,
+                metavar="INCLUDE_SUBDIR",
                 help=(
                         cls._name
                         + ' include sub-directory to be added to the include '
@@ -144,6 +148,7 @@ class base(object):
                 topics=topics,
                 topic_order=50,
                 dependency_kind=kind,
+                metavar="SYS_INCLUDE_SUBDIR",
                 help=(
                         cls._name
                         + ' include sub-directory to be added to the system '
@@ -160,6 +165,7 @@ class base(object):
                 topics=topics,
                 topic_order=60,
                 dependency_kind=kind,
+                metavar="EXTRA_SUB_PATH",
                 help=(
                         cls._name
                         + ' extra (relative) sub path to locate the '
@@ -176,6 +182,7 @@ class base(object):
                 topics=topics,
                 topic_order=70,
                 dependency_kind=kind,
+                metavar="SOURCE_PATH",
                 help=cls._name + ' path to source files. Optional',
         )
 
@@ -188,6 +195,7 @@ class base(object):
                 topics=topics,
                 topic_order=80,
                 dependency_kind=kind,
+                metavar="LINKTYPE",
                 help=(
                         cls._name
                         + ' linktype: static (default) or shared. Optional'
