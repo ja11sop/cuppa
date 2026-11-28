@@ -968,19 +968,16 @@ def _append_index_topic(
         first: str,
         carried: str,
         width: int,
-        count: int | None = None,
         children: list | None = None,
 ) -> None:
     """One index entry: head + muted blurb, optional nested children.
 
-    ``count`` defaults to primary flag count. Group macros such as ``plugins``
-    pass a topic-count override. Blurbs stay prose under the head (not a
-    sibling tree node).
+    Blurbs stay prose under the head (not a sibling tree node). Every index
+    count is primary flag count (macros and leaves alike).
     """
     tee, elbow, pipe, gap = storage.glyphs()
     stub = pipe.rstrip()
-    if count is None:
-        count = len( _primary_records_for_topic( topic ) )
+    count = len( _primary_records_for_topic( topic ) )
     lines.append( as_subdued( first ) + _index_topic_head( topic, count ) )
     blurb = _topic_blurb( topic )
     if blurb:
@@ -1001,14 +998,13 @@ def _append_index_topic(
         child_first = carried + ( elbow if last else tee )
         child_carried = carried + ( gap if last else pipe )
         if isinstance( child, tuple ):
-            child_topic, child_count, grandchildren = child
+            child_topic, grandchildren = child
             _append_index_topic(
                     lines,
                     child_topic,
                     child_first,
                     child_carried,
                     width,
-                    count=child_count,
                     children=grandchildren,
             )
         else:
@@ -1031,11 +1027,11 @@ def format_topic_index_lines( width: int = 78 ) -> list[str]:
     core_children = list( _CORE_FAMILY_ORDER )
     plugin_children = list( plugin_ids )
     all_children = [
-            ( "core", None, core_children ),
-            ( "plugins", len( plugin_ids ), plugin_children ),
+            ( "core", core_children ),
+            ( "plugins", plugin_children ),
     ]
     root_children = [
-            ( "all", None, all_children ),
+            ( "all", all_children ),
             "project",
     ]
     lines = [
@@ -1051,14 +1047,13 @@ def format_topic_index_lines( width: int = 78 ) -> list[str]:
         first = elbow if last else tee
         carried = gap if last else pipe
         if isinstance( child, tuple ):
-            topic, count, grandchildren = child
+            topic, grandchildren = child
             _append_index_topic(
                     lines,
                     topic,
                     first,
                     carried,
                     width,
-                    count=count,
                     children=grandchildren,
             )
         else:

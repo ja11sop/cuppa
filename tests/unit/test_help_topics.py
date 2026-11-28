@@ -208,10 +208,11 @@ def test_plugins_topic_unions_plugin_flags( monkeypatch ):
             "topic", "plugins"
     )
     assert not help_topics.help_needs_sconstruct( "topic", "plugins" )
-    # Index group count is number of plugin topics, not flags.
+    # Index uses flag count for plugins, same as core / all.
+    flag_count = len( help_topics._primary_records_for_topic( "plugins" ) )
     index = strip_ansi( help_topics.format_topic_index() )
-    plugin_ids = help_topics.plugin_topic_ids()
-    assert "plugins ({})".format( len( plugin_ids ) ) in index
+    assert "plugins ({})".format( flag_count ) in index
+    assert flag_count > len( help_topics.plugin_topic_ids() )
     help_topics.reset_help_catalog_state()
 
 
