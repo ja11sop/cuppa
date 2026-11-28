@@ -62,11 +62,13 @@ def add_deep_clean_option( add_option ):
             dest='deep-clean',
             action='store_true',
             help=(
-                    "With -c / --clean, also clean out-of-tree products for the "
-                    "current selection (cooperative Boost.Build b2 --clean; "
-                    "CMake cmake --build --target clean). Requires -c; does "
-                    "not delete dependency extracts (use "
-                    "--remove-dependencies / purge / wipe)"
+                    "Specify with -c / --clean to also clean out-of-tree products "
+                    "for the current selection, and ensure Boost.Build "
+                    "'b2 --clean' and CMake 'cmake --build --target clean' run "
+                    "where applicable. Note: this affects project build products "
+                    "only and does not delete dependency extracts (use "
+                    "--remove-dependencies / --purge-dependencies / "
+                    "--wipe-dependencies for that)"
             ),
     )
 

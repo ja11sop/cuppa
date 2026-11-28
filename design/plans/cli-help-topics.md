@@ -74,14 +74,31 @@ owns `--help`.
 | `A-filter-prefix` | `--help --boost` or `--help boost*` | Cheap | Ambiguous vs real flags; poor for cross-cutting groups |
 
 **Settled for v1 ship:** additive **`--help-topic=`** as the Cuppa-native shape
-(flag style like `--info`), with optional **`cuppa help …`** sugar. Both use
-console **report** chrome (`write_report_lines`, `[help]:` chip, tree glyphs) —
-not SCons stock help. Bare `--help` / `-h` stay SCons’ full dump after `-D`.
-TOC-as-default (`A-help-default-toc`) is a follow-on product call.
+(flag style like `--info`), with optional **`cuppa help ...`** as a short
+convenience entry. Both use console **report** chrome (`write_report_lines`,
+info `[help]:` chip, tree glyphs) — not SCons stock help. Bare `--help` / `-h`
+stay SCons’ full dump after `-D`. TOC-as-default (`A-help-default-toc`) is a
+follow-on product call.
 
 **Why not only `cuppa help`?** In Cuppa/SCons, a bare word looks like a **target**.
 `--help-topic=` matches how operators already discover Cuppa features. Keep the
-subcommand only as short sugar, not the primary story.
+`help` argv form only as a short convenience entry, not the primary story.
+
+**Report chrome (settled):** info badge (same family as offline mode banners);
+`--flag` emphasised info; required `=` emphasised info; green success ink for
+`DESTINATION_PATH` / choice names (not `RELATIVE_PATH` — relative is not
+enforced). Wrap via shared `storage.append_tree_prose` (same plain-branch +
+`as_subdued(branch)` pattern as `_judgement_tree_lines` / Options Error).
+
+**Description patterns (settled):**
+- Put the effective value on the flag line as muted `(current …)` with an info
+  value when it is a fixed default.
+- Keep `If not specified then <derived>…` only when the value tracks another
+  setting (e.g. `<storage-root>/dependencies`).
+- Purpose-first prose; fold US-spelling / deprecated aliases under the
+  canonical option (muted; omitted from topic counts).
+- Enum options: `--flag={a|b|c}` with muted braces/pipes + green names, then a
+  nested overview / choice / related tree.
 
 ### B. Group / topic model
 

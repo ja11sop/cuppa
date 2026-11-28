@@ -11,11 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Additive structured CLI help without ``-D``: prefer ``--help-topic=`` /
   ``--help-topic=<topic>`` / ``--help-topic=--flag`` (Cuppa flag style, same
-  early-exit family as ``--info``). Optional ``cuppa help …`` sugar. Output uses
-  console report chrome (``[help]:`` chip + tree), not SCons' stock formatter.
-  Bootstrap topics: ``configure``, ``storage``, ``output``; single-option help
-  shows related global/project twins. Bare ``cuppa --help`` / ``-h`` still use
-  SCons' flat dump after ``-D``. Plan: ``design/plans/cli-help-topics.md``.
+  early-exit family as ``--info``). Optional ``cuppa help ...`` short form.
+  Report chrome matches judgement trees (shared ``append_tree_prose``): info
+  ``[help]:`` chip, emphasised flags, required ``=``, green metavars / choice
+  unions, ``(current …)`` defaults on the flag line, derived
+  ``If not specified`` leaves only when a value tracks another setting, and
+  folded deprecated / alt-spelling aliases. Bootstrap topics: ``configure``,
+  ``storage``, ``output``. Bare ``cuppa --help`` / ``-h`` still use SCons'
+  flat dump after ``-D``. Plan: ``design/plans/cli-help-topics.md``.
 
 - ``StagePackageLibraries`` / ``CollectPackageLibraries`` copy Cuppa package
   shared libraries next to tip programs (sibling ``lib/``; Windows: beside the

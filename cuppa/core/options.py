@@ -79,6 +79,7 @@ def _register_option( args, kwargs, *, tip_local: bool ) -> None:
     flags = _option_strings( args )
     dest = _dest_from_registration( args, kwargs )
     if dest:
+        choices = kwargs.get( "choices" )
         _option_catalog[ dest ] = {
                 "dest": dest,
                 "flags": tuple( flags ),
@@ -87,6 +88,8 @@ def _register_option( args, kwargs, *, tip_local: bool ) -> None:
                 "action": kwargs.get( "action" ),
                 "tip_local": tip_local,
                 "takes_value": takes_value,
+                "choices": tuple( choices ) if choices else None,
+                "default": kwargs.get( "default" ),
         }
     for flag in flags:
         # Normalise short forms out of tip-local tracking (tips use long opts).

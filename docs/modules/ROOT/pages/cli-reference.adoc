@@ -60,12 +60,13 @@ cuppa --help-topic=output
 ----
 
 `cuppa help`, `cuppa help configure`, and `cuppa help --save-conf` are optional
-sugar for the same reports. Topics today: `configure`, `storage`, `output`.
+short forms for the same reports. Topics today: `configure`, `storage`, `output`.
 More families follow the
 https://github.com/ja11sop/cuppa/blob/master/design/plans/cli-help-topics.md[cli-help-topics]
 plan. Single-option help shows related global/project twins when they exist
-(for example `--save-conf` / `--save-global-conf`). Output uses Cuppa console
-report chrome (`[help]:` chip + tree), not SCons' stock help formatter.
+(for example `--save-conf` / `--save-global-conf`). Deprecated and alternate
+spellings fold under the canonical flag. Output uses Cuppa console report
+chrome (info `[help]:` chip + tree), not SCons' stock help formatter.
 
 Running the following command from anywhere in a Cuppa project tree will correctly load the project
 and print SCons' **full** flat dump of registered options:

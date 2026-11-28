@@ -59,14 +59,14 @@ def add_storage_options( add_option ):
 
     add_option( '--build-root', type='string', nargs=1, action='store',
                             dest='build_root',
-                            help="The root directory for build output. If not specified"
-                                 " then " +  default.build_root + " is used" )
+                            help="The root directory for build output, relative to the"
+                                 " SConstruct root" )
 
     add_option( '--artefacts-root', type='string', nargs=1, action='store',
                             dest='artefacts_root',
                             help="The root directory for generated reports and other"
-                                 " project artefacts outside the build tree. If not"
-                                 " specified then " + default.artefacts_root + " is used" )
+                                 " project artefacts outside the build tree, relative"
+                                 " to the SConstruct root" )
 
     add_option( '--artifacts-root', type='string', nargs=1, action='store',
                             dest='artifacts_root',
@@ -74,10 +74,9 @@ def add_storage_options( add_option ):
 
     add_option( '--storage-root', type='string', nargs=1, action='store',
                             dest='storage_root',
-                            help="The parent directory for the dependencies and downloads roots."
-                                 " If not specified then " + default.storage_root + " is used."
-                                 " Set this to a path inside your project, for example"
-                                 " --storage-root=_cuppa, to keep all storage with the project" )
+                            help="The parent directory for the dependencies and downloads"
+                                 " roots. To keep all storage with the current project,"
+                                 " set a relative path such as --storage-root=_cuppa" )
 
     add_option( '--dependencies-root', type='string', nargs=1, action='store',
                             dest='dependencies_root',

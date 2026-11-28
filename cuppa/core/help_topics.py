@@ -10,15 +10,18 @@
 """Additive topic / single-option help beside SCons' flat ``--help`` dump.
 
 Bare ``cuppa --help`` / ``-h`` still go through SCons after the project loads.
-``--help-topic=`` (Cuppa flag style) and optional ``cuppa help …`` sugar are
-handled in ``cuppa.__main__`` without needing ``-D``. See
-``design/plans/cli-help-topics.md``.
+``--help-topic=`` (Cuppa flag style) and optional ``cuppa help ...`` as a
+short convenience entry are handled in ``cuppa.__main__`` without needing
+``-D``. See ``design/plans/cli-help-topics.md``.
 """
 
 from __future__ import annotations
 
+import re
+
 from cuppa.colourise import (
         as_badge,
+        as_colour,
         as_emphasised,
         as_info,
         as_notice,
@@ -26,13 +29,15 @@ from cuppa.colourise import (
         colouriser,
 )
 from cuppa.core import options as cuppa_options
+from cuppa.output_processor import strip_ansi
 from cuppa.utility import storage
 from cuppa.utility.console_report import write_report_lines
-from cuppa.utility.storage import wrapped
 
 
 # Bootstrap topic → dest list (B-module-map). Extend as topics grow; later
 # registrations can carry ``topics=`` tags without breaking this table.
+# Alias dests may appear here for catalog completeness; display folds them
+# under their canonical option and omits them from the topic count.
 _TOPIC_DESTS = {
         "configure": (
                 "show_conf",
@@ -60,8 +65,8 @@ _TOPIC_DESTS = {
                 "list_builds",
                 "remove_builds",
                 "remove_all_builds",
-                "list_format",
                 "list_available_reports",
+                "list_format",
         ),
         "output": (
                 "raw_output",
@@ -86,8 +91,116 @@ _TOPIC_BLURBS = {
         "output": "Transcript, colour, spawn processor, and heartbeat flags",
 }
 
-# Stable display order for the index.
 _TOPIC_ORDER = ( "configure", "storage", "output" )
+
+# Effective / usual value shown as ``(current …)`` on the flag line. Prefer this
+# over an "If not specified" leaf when the value is a fixed default (not derived
+# from another setting). Early-exit help has no project env, so these are the
+# package defaults — the same numbers operators see before configure.conf.
+_CURRENT_VALUE = {
+        "build_root": "_build",
+        "artefacts_root": "_artefacts",
+        "storage_root": "~/.cuppa",
+        "dependencies_root": "~/.cuppa/dependencies",
+        "downloads_root": "~/.cuppa/downloads",
+}
+
+# Keep an "If not specified then <derived>…" leaf only when the value tracks
+# another setting (so changing that setting changes this one indirectly).
+_DERIVED_DEFAULT_DESTS = frozenset( ( "dependencies_root", "downloads_root" ) )
+
+# Related flags nested under a non-choice option (same ``related:`` chrome as
+# choice help). Topic order lists ``--list-available-reports`` before
+# ``--list-format`` so the related child follows its parent in the topic.
+_OPTION_RELATED = {
+        "list_available_reports": (
+                {
+                        "flag": "--list-format",
+                        "choices": ( "text", "verbose", "json" ),
+                        "blurb": (
+                                "Output format for this listing (and other "
+                                "--list-* reports)."
+                        ),
+                },
+        ),
+}
+
+# Structured choice help (overrides flat help prose for topic / option pages).
+_CHOICE_HELP = {
+        "list_format": {
+                "overview": (
+                        "Output format for --list-* options (including --list-develop / "
+                        "--list-publishers / --list-toolchains / --list-available-reports)."
+                ),
+                "choices": (
+                        (
+                                "text",
+                                "default",
+                                "Normal text output optimised for humans to read.",
+                        ),
+                        (
+                                "verbose",
+                                None,
+                                "Same as text but with LOCATION information when used with "
+                                "--list-dependencies and --list-downloads.",
+                        ),
+                        (
+                                "json",
+                                None,
+                                "The full verbose output in machine-readable format.",
+                        ),
+                ),
+                # Nested under a muted/bold ``related:`` heading — each entry is
+                # a related flag (optional choice union) plus muted blurb.
+                "related": (
+                        {
+                                "flag": "--list-scope",
+                                "choices": (
+                                        "all",
+                                        "resolve",
+                                        "referenced",
+                                        "unreferenced",
+                                        "compact",
+                                ),
+                                "blurb": (
+                                        "Section filtering for dependency and "
+                                        "download listings."
+                                ),
+                        },
+                        {
+                                "flag": "--list-location",
+                                "blurb": (
+                                        "Working-copy LOCATION overlay for "
+                                        "--list-dependencies."
+                                ),
+                        },
+                ),
+        },
+}
+
+_ALIAS_HELP_RE = re.compile(
+        r"^(?P<kind>Deprecated alias|US spelling alias|Alias) for (?P<flag>--[\w-]+)\.?$",
+        re.IGNORECASE,
+)
+
+_DEFAULT_CLAUSE_RE = re.compile(
+        r"If not specified\b.*?(?:is used|are used)\.?",
+        re.IGNORECASE,
+)
+
+# Quoted external commands stay muted; Cuppa flags / placeholders take info ink.
+_HELP_TOKEN_RE = re.compile(
+        r"(?P<quoted>'[^']+'|\"[^\"]+\")"
+        r"|\[(?P<bracket>[^\[\]]+)\]"
+        r"|(?P<token>"
+            r"<[^<>]+>(?:/[\w.-]+)*"
+            r"|--[\w-]+\*"
+            r"|--[\w-]+(?:=[\w.-]+)?"
+            r"|(?<![\w-])-[a-zA-Z]\b"
+            r"|~(?:/[\w.-]+)+"
+            r"|\b_(?:build|artefacts|artifacts|cuppa)\b"
+        r")"
+)
 
 
 def topic_ids() -> tuple[str, ...]:
@@ -121,6 +234,95 @@ def reset_help_catalog_state() -> None:
     cuppa_options.reset_option_catalog()
 
 
+def _primary_flag( record: dict ) -> str:
+    flags = [ flag for flag in record.get( "flags" ) or () if flag.startswith( "--" ) ]
+    if not flags:
+        flags = list( record.get( "flags" ) or () )
+    if flags:
+        return flags[0]
+    return "--" + str( record.get( "dest" ) )
+
+
+def _display_metavar( record: dict ) -> str | None:
+    """Metavar for required values. Choice options use a union form instead."""
+    if not record.get( "takes_value" ):
+        return None
+    if record.get( "choices" ):
+        return None
+    meta = record.get( "metavar" )
+    if meta:
+        return str( meta )
+    dest = str( record.get( "dest" ) or "" )
+    # Roots accept absolute or relative paths; we do not enforce relative-only,
+    # so keep one metavar rather than inventing RELATIVE_PATH.
+    if dest.endswith( "_root" ) or dest.endswith( "-root" ):
+        return "DESTINATION_PATH"
+    return dest.replace( "-", "_" ).upper()
+
+
+def _as_success( text: str ) -> str:
+    """Green success ink for metavars / choice names (same family as pass chips)."""
+    return as_colour( "success", text )
+
+
+def _styled_choice_union( choices ) -> str:
+    """``{text|verbose|json}`` — muted braces/pipes, green choice names."""
+    parts = [ as_subdued( "{" ) ]
+    for index, choice in enumerate( choices ):
+        if index:
+            parts.append( as_subdued( "|" ) )
+        parts.append( _as_success( str( choice ) ) )
+    parts.append( as_subdued( "}" ) )
+    return "".join( parts )
+
+
+def _styled_current_suffix( value: str ) -> str:
+    """`` (current _build)`` — muted chrome, info value."""
+    return (
+            as_subdued( " (current " )
+            + as_info( value )
+            + as_subdued( ")" )
+    )
+
+
+def _styled_flag( record: dict, *, muted: bool = False ) -> str:
+    """``--flag`` info/bold; required ``=`` info/bold; green metavar or choice union."""
+    flag = _primary_flag( record )
+    choices = record.get( "choices" )
+    meta = _display_metavar( record )
+    if muted:
+        if choices:
+            return as_subdued(
+                    "{}={{{}}}".format( flag, "|".join( str( c ) for c in choices ) )
+            )
+        if meta:
+            return as_subdued( "{}={}".format( flag, meta ) )
+        return as_subdued( flag )
+
+    flag_part = as_emphasised( as_info( flag ) )
+    if choices:
+        # Required value: emphasise the equals like the flag.
+        return flag_part + as_emphasised( as_info( "=" ) ) + _styled_choice_union( choices )
+    if not meta:
+        return flag_part
+    return flag_part + as_emphasised( as_info( "=" ) ) + _as_success( meta )
+
+
+def _alias_kind_and_target( record: dict ):
+    """Return ``(kind, target_dest)`` when help declares an alias, else ``None``."""
+    help_text = " ".join( str( record.get( "help" ) or "" ).split() )
+    match = _ALIAS_HELP_RE.match( help_text )
+    if not match:
+        return None
+    kind_word = match.group( "kind" ).lower()
+    flag = match.group( "flag" )
+    target = find_option_record( flag )
+    if target is None:
+        return None
+    kind = "deprecated" if kind_word.startswith( "deprecated" ) else "alt"
+    return ( kind, target[ "dest" ] )
+
+
 def _records_for_topic( topic: str ) -> list[dict]:
     dests = _TOPIC_DESTS.get( topic ) or ()
     catalog = cuppa_options.option_catalog()
@@ -132,27 +334,39 @@ def _records_for_topic( topic: str ) -> list[dict]:
     return records
 
 
-def _flag_label( record: dict ) -> str:
-    flags = [ flag for flag in record.get( "flags" ) or () if flag.startswith( "--" ) ]
-    if not flags:
-        flags = list( record.get( "flags" ) or () )
-    label = ", ".join( flags ) if flags else "--" + str( record.get( "dest" ) )
-    metavar = record.get( "metavar" )
-    if metavar and record.get( "takes_value" ):
-        label = "{}={}".format( label.split( "," )[0], metavar )
-    return label
+def _primary_records_for_topic( topic: str ) -> list[dict]:
+    return [
+            record for record in _records_for_topic( topic )
+            if _alias_kind_and_target( record ) is None
+    ]
+
+
+def _aliases_for( dest: str ) -> list[tuple[dict, str]]:
+    catalog = cuppa_options.option_catalog()
+    found = []
+    for record in catalog.values():
+        alias = _alias_kind_and_target( record )
+        if alias and alias[1] == dest:
+            found.append( ( record, alias[0] ) )
+    kind_order = { "alt": 0, "deprecated": 1 }
+    found.sort(
+            key=lambda item: (
+                    kind_order.get( item[1], 9 ),
+                    _primary_flag( item[0] ),
+            )
+    )
+    return found
 
 
 def _related_dests( dest: str ) -> list[str]:
-    """Global/project twins: ``show_conf`` ↔ ``show_global_conf``."""
     if dest.endswith( "_global_conf" ):
-        twin = dest[: -len( "_global_conf" ) ] + "_conf"
+        twin = dest[ : -len( "_global_conf" ) ] + "_conf"
     elif dest.endswith( "_conf" ) and not dest.endswith( "_global_conf" ):
-        twin = dest[: -len( "_conf" ) ] + "_global_conf"
+        twin = dest[ : -len( "_conf" ) ] + "_global_conf"
     elif dest.endswith( "_global_settings" ):
-        twin = dest[: -len( "_global_settings" ) ] + "_settings"
+        twin = dest[ : -len( "_global_settings" ) ] + "_settings"
     elif dest.endswith( "_settings" ) and not dest.endswith( "_global_settings" ):
-        twin = dest[: -len( "_settings" ) ] + "_global_settings"
+        twin = dest[ : -len( "_settings" ) ] + "_global_settings"
     else:
         return []
     catalog = cuppa_options.option_catalog()
@@ -170,13 +384,11 @@ def find_option_record( token: str ) -> dict | None:
         for record in catalog.values():
             if key in ( record.get( "flags" ) or () ):
                 return record
-        # ``--foo=BAR`` → try ``--foo``
         if "=" in key:
             return find_option_record( key.split( "=", 1 )[0] )
         return None
     if key in catalog:
         return catalog[ key ]
-    # dest with hyphens as in deep-clean
     hyphen = key.replace( "_", "-" )
     if hyphen in catalog:
         return catalog[ hyphen ]
@@ -187,22 +399,296 @@ def find_option_record( token: str ) -> dict | None:
 
 
 def _help_title( headline: str ) -> str:
-    """``[help]:`` chip + emphasised headline — same family as Options Error."""
-    return "{}: {}".format( as_badge( "notice", "help" ), as_emphasised( headline ) )
+    """Info chip (same family as offline mode banners) + emphasised headline."""
+    return "{}: {}".format( as_badge( "info", "help" ), as_emphasised( headline ) )
 
 
-def _wrap_under( prefix: str, text: str, width: int ) -> list[str]:
-    body = wrapped( text, max( width - len( prefix ), 40 ) )
-    if isinstance( body, str ):
-        pieces = body.splitlines() or [ text ]
+def _colour_help_prose( text: str ) -> str:
+    """Colour Cuppa flags / placeholders; mute quoted external commands."""
+    plain = strip_ansi( text if text is not None else "" )
+
+    def replace( match ):
+        quoted = match.group( "quoted" )
+        if quoted is not None:
+            return as_subdued( quoted )
+        bracket = match.group( "bracket" )
+        if bracket is not None:
+            return "[" + as_info( bracket ) + "]"
+        return as_info( match.group( "token" ) )
+
+    return _HELP_TOKEN_RE.sub( replace, plain )
+
+
+def _split_help_leaves( record: dict ) -> list[tuple[str, str]]:
+    """Build ``(kind, text)`` leaves for a non-choice option."""
+    dest = record.get( "dest" )
+    help_text = " ".join( str( record.get( "help" ) or "" ).split() )
+    if not help_text:
+        return []
+
+    keep_derived = dest in _DERIVED_DEFAULT_DESTS
+    defaults = []
+
+    def pull( match ):
+        defaults.append( match.group( 0 ).strip() )
+        return " "
+
+    if keep_derived:
+        remainder = _DEFAULT_CLAUSE_RE.sub( pull, help_text )
     else:
-        pieces = list( body ) or [ text ]
-    lines = []
-    branch = prefix
-    # Keep hanging indent for wrapped prose under a tree stem.
-    hang = " " * len( prefix )
-    for index, piece in enumerate( pieces ):
-        lines.append( ( branch if index == 0 else hang ) + piece )
+        # Fixed defaults live on the flag line as ``(current …)``; drop the clause.
+        remainder = _DEFAULT_CLAUSE_RE.sub( " ", help_text )
+        defaults = []
+
+    remainder = " ".join( remainder.split() ).strip()
+    if remainder and not remainder.endswith( ( ".", "!", "?" ) ):
+        remainder = remainder + "."
+
+    leaves = []
+    if remainder:
+        leaves.append( ( "prose", remainder ) )
+    for clause in defaults:
+        leaves.append( ( "default", clause ) )
+    return leaves
+
+
+def _as_muted_bold( text: str ) -> str:
+    """Muted ink with bold — related headings and related flag names."""
+    return as_emphasised( as_subdued( text ) )
+
+
+def _paint_muted_with_bold_flags( text: str ) -> str:
+    """Mute prose; Cuppa flags / placeholders inside stay muted/bold."""
+    plain = strip_ansi( text if text is not None else "" )
+    parts = []
+    pos = 0
+    for match in _HELP_TOKEN_RE.finditer( plain ):
+        if match.start() > pos:
+            parts.append( as_subdued( plain[ pos : match.start() ] ) )
+        quoted = match.group( "quoted" )
+        if quoted is not None:
+            parts.append( as_subdued( quoted ) )
+        elif match.group( "bracket" ) is not None:
+            parts.append(
+                    as_subdued( "[" )
+                    + _as_muted_bold( match.group( "bracket" ) )
+                    + as_subdued( "]" )
+            )
+        else:
+            parts.append( _as_muted_bold( match.group( "token" ) ) )
+        pos = match.end()
+    if pos < len( plain ):
+        parts.append( as_subdued( plain[ pos: ] ) )
+    return "".join( parts ) if parts else as_subdued( plain )
+
+
+def _styled_related_flag( flag: str, choices=None ) -> str:
+    """Related flag head: muted/bold name; muted ``=`` and choice union."""
+    head = _as_muted_bold( flag )
+    if not choices:
+        return head
+    parts = [ as_subdued( "{" ) ]
+    for index, choice in enumerate( choices ):
+        if index:
+            parts.append( as_subdued( "|" ) )
+        parts.append( as_subdued( str( choice ) ) )
+    parts.append( as_subdued( "}" ) )
+    return head + as_subdued( "=" ) + "".join( parts )
+
+
+def _append_related_tree(
+        lines: list[str],
+        related,
+        first: str,
+        carried: str,
+        width: int,
+) -> None:
+    """``related:`` heading with nested related-flag children."""
+    tee, elbow, pipe, gap = storage.glyphs()
+    stub = pipe.rstrip()
+    # Heading stays muted-only; related flag names keep muted/bold.
+    lines.append( as_subdued( first ) + as_subdued( "related:" ) )
+
+    # Accept a legacy prose string or a sequence of related-flag dicts.
+    if isinstance( related, str ):
+        storage.append_tree_prose(
+                lines,
+                related,
+                carried + "  ",
+                carried + "  ",
+                _paint_muted_with_bold_flags,
+                width=width,
+        )
+        return
+
+    items = list( related or () )
+    if not items:
+        return
+
+    lines.append( as_subdued( carried + stub ) )
+    total = len( items )
+    for index, item in enumerate( items ):
+        last = index == total - 1
+        child_first = carried + ( elbow if last else tee )
+        child_carried = carried + ( gap if last else pipe )
+        flag = item.get( "flag" ) or ""
+        lines.append(
+                as_subdued( child_first )
+                + _styled_related_flag( flag, item.get( "choices" ) )
+        )
+        blurb = item.get( "blurb" )
+        if blurb:
+            storage.append_tree_prose(
+                    lines,
+                    blurb,
+                    child_carried + "  ",
+                    child_carried + "  ",
+                    _paint_muted_with_bold_flags,
+                    width=width,
+            )
+        if not last:
+            lines.append( as_subdued( carried + stub ) )
+
+
+def _paint_overview_leaf( text: str ) -> str:
+    """``overview`` label stays plain; body gets normal help token colour."""
+    plain = strip_ansi( text )
+    if plain.lower().startswith( "overview:" ):
+        rest = plain.split( ":", 1 )[1].lstrip()
+        return "overview: " + _colour_help_prose( rest )
+    return _colour_help_prose( plain )
+
+
+def _format_choice_block( record: dict, first: str, carried: str, width: int ) -> list[str]:
+    """Nested overview / choices / related tree for enum options."""
+    tee, elbow, pipe, gap = storage.glyphs()
+    stub = pipe.rstrip()
+    dest = record[ "dest" ]
+    spec = _CHOICE_HELP.get( dest ) or {}
+    choices = record.get( "choices" ) or ()
+    default = record.get( "default" )
+    if isinstance( default, ( list, tuple ) ):
+        default = default[0] if default else None
+
+    lines = [ as_subdued( first ) + _styled_flag( record ) ]
+    nest = carried + "  "
+    lines.append( as_subdued( nest + stub ) )
+
+    entries = []
+    overview = spec.get( "overview" )
+    if overview:
+        entries.append( ( "overview", overview ) )
+    choice_rows = spec.get( "choices" )
+    if choice_rows:
+        for name, mark, blurb in choice_rows:
+            entries.append( ( "choice", name, mark, blurb ) )
+    else:
+        for name in choices:
+            mark = "default" if name == default else None
+            entries.append( ( "choice", name, mark, None ) )
+    related = spec.get( "related" )
+    if related:
+        entries.append( ( "related", related ) )
+
+    total = len( entries )
+    for index, entry in enumerate( entries ):
+        last = index == total - 1
+        child_first = nest + ( elbow if last else tee )
+        child_carried = nest + ( gap if last else pipe )
+        kind = entry[0]
+        if kind == "overview":
+            storage.append_tree_prose(
+                    lines,
+                    "overview: " + entry[1],
+                    child_first,
+                    child_carried,
+                    _paint_overview_leaf,
+                    width=width,
+            )
+        elif kind == "choice":
+            _kind, name, mark, blurb = entry
+            name_part = _as_success( name )
+            if mark:
+                name_part = name_part + as_subdued( " ({})".format( mark ) )
+            lines.append( as_subdued( child_first ) + name_part )
+            if blurb:
+                storage.append_tree_prose(
+                        lines,
+                        blurb,
+                        child_carried + "  ",
+                        child_carried + "  ",
+                        _colour_help_prose,
+                        width=width,
+                )
+        else:
+            _append_related_tree(
+                    lines, entry[1], child_first, child_carried, width
+            )
+        if not last:
+            lines.append( as_subdued( nest + stub ) )
+    return lines
+
+
+def _format_option_block( record: dict, first: str, carried: str, width: int ) -> list[str]:
+    """One option: flag head, alt spellings, nested description (or choice tree)."""
+    tee, elbow, pipe, gap = storage.glyphs()
+    stub = pipe.rstrip()
+
+    if record.get( "choices" ) or record[ "dest" ] in _CHOICE_HELP:
+        return _format_choice_block( record, first, carried, width )
+
+    head = as_subdued( first ) + _styled_flag( record )
+    current = _CURRENT_VALUE.get( record[ "dest" ] )
+    if current:
+        head = head + _styled_current_suffix( current )
+    lines = [ head ]
+
+    aliases = _aliases_for( record[ "dest" ] )
+    alt_aliases = [ ( rec, kind ) for rec, kind in aliases if kind == "alt" ]
+    deprecated_aliases = [ ( rec, kind ) for rec, kind in aliases if kind == "deprecated" ]
+
+    for alias_rec, _kind in alt_aliases:
+        remark = as_subdued( " (alt spelling)" )
+        lines.append(
+                as_subdued( carried ) + _styled_flag( alias_rec, muted=True ) + remark
+        )
+
+    leaves = _split_help_leaves( record )
+    for alias_rec, _kind in deprecated_aliases:
+        leaves.append(
+                (
+                        "deprecated",
+                        "Deprecated alias {}".format( _primary_flag( alias_rec ) ),
+                )
+        )
+    related = _OPTION_RELATED.get( record[ "dest" ] )
+
+    if not leaves and not related:
+        return lines
+
+    nest = carried + "  "
+    lines.append( as_subdued( nest + stub ) )
+
+    parts = [ ( "leaf", kind, text ) for kind, text in leaves ]
+    if related:
+        parts.append( ( "related", None, related ) )
+
+    total = len( parts )
+    for index, ( part_kind, leaf_kind, payload ) in enumerate( parts ):
+        last = index == total - 1
+        child_first = nest + ( elbow if last else tee )
+        child_carried = nest + ( gap if last else pipe )
+        if part_kind == "related":
+            _append_related_tree(
+                    lines, payload, child_first, child_carried, width
+            )
+        else:
+            paint = as_subdued if leaf_kind == "deprecated" else _colour_help_prose
+            storage.append_tree_prose(
+                    lines, payload, child_first, child_carried, paint, width=width
+            )
+        if not last:
+            lines.append( as_subdued( nest + stub ) )
     return lines
 
 
@@ -223,24 +709,30 @@ def format_topic_index_lines( width: int = 78 ) -> list[str]:
         first = elbow if last else tee
         carried = gap if last else pipe
         blurb = _TOPIC_BLURBS.get( topic, "" )
-        count = len( _records_for_topic( topic ) )
+        count = len( _primary_records_for_topic( topic ) )
         head = "{} {}{}".format(
-                as_info( topic ),
+                as_emphasised( as_info( topic ) ),
                 as_subdued( "(" ),
                 as_emphasised( str( count ) ),
         ) + as_subdued( ")" )
         lines.append( as_subdued( first ) + head )
         if blurb:
-            for piece in _wrap_under( as_subdued( carried ) + "  ", blurb, width ):
-                lines.append( piece )
+            storage.append_tree_prose(
+                    lines,
+                    blurb,
+                    carried + "  ",
+                    carried + "  ",
+                    as_subdued,
+                    width=width,
+            )
         if not last:
             lines.append( as_subdued( stub ) )
     lines.extend( [
             "",
             as_subdued(
                     "Pass --help-topic=<topic>, --help-topic=--flag, or "
-                    "cuppa help … (sugar). Bare --help / -h after -D is still "
-                    "SCons' flat dump."
+                    "cuppa help ... (short form). Bare --help / -h after -D "
+                    "is still SCons' flat dump."
             ),
             "",
     ] )
@@ -257,7 +749,7 @@ def format_topic_help_lines( topic: str, width: int = 78 ) -> list[str]:
                 as_subdued( "Known topics: {}.".format( known ) ),
                 "",
         ]
-    records = _records_for_topic( topic )
+    records = _primary_records_for_topic( topic )
     blurb = _TOPIC_BLURBS.get( topic, "" )
     tee, elbow, pipe, gap = storage.glyphs()
     stub = pipe.rstrip()
@@ -274,7 +766,7 @@ def format_topic_help_lines( topic: str, width: int = 78 ) -> list[str]:
         last = index == total - 1
         first = elbow if last else tee
         carried = gap if last else pipe
-        lines.extend( _format_option_tree_lines( record, first, carried, width ) )
+        lines.extend( _format_option_block( record, first, carried, width ) )
         if not last:
             lines.append( as_subdued( stub ) )
     lines.append( "" )
@@ -290,11 +782,17 @@ def format_option_help_lines( token: str, width: int = 78 ) -> list[str]:
                 as_subdued( "Try --help-topic= for the topic index." ),
                 "",
         ]
+    alias = _alias_kind_and_target( record )
+    if alias:
+        canonical = cuppa_options.option_catalog().get( alias[1] )
+        if canonical is not None:
+            record = canonical
+
     tee, elbow, pipe, gap = storage.glyphs()
     stub = pipe.rstrip()
-    flag = _flag_label( record ).split( "=" )[0]
+    flag = _primary_flag( record )
     lines = [ "", _help_title( flag ), as_subdued( stub ) ]
-    lines.extend( _format_option_tree_lines( record, elbow, gap, width ) )
+    lines.extend( _format_option_block( record, elbow, gap, width ) )
     related = _related_dests( record[ "dest" ] )
     if related:
         lines.append( as_subdued( stub ) )
@@ -302,25 +800,11 @@ def format_option_help_lines( token: str, width: int = 78 ) -> list[str]:
         for dest in related:
             twin = cuppa_options.option_catalog().get( dest )
             if twin:
-                lines.append(
-                        as_subdued( gap ) + "  " + as_info( _flag_label( twin ) )
-                )
+                lines.append( as_subdued( gap ) + _styled_flag( twin ) )
     lines.append( "" )
     return lines
 
 
-def _format_option_tree_lines( record, first, carried, width: int ) -> list[str]:
-    flag = as_info( _flag_label( record ) )
-    dest = as_subdued( "dest=" + str( record.get( "dest" ) ) )
-    lines = [ as_subdued( first ) + flag + "  " + dest ]
-    help_text = " ".join( str( record.get( "help" ) or "" ).split() )
-    if help_text:
-        prefix = as_subdued( carried ) + "  "
-        lines.extend( _wrap_under( prefix, help_text, width ) )
-    return lines
-
-
-# Back-compat string helpers for tests that assert substrings.
 def format_topic_index( width: int = 78 ) -> str:
     return "\n".join( format_topic_index_lines( width=width ) ) + "\n"
 
@@ -337,7 +821,7 @@ def parse_help_argv( argv ):
     """Return ``('index'|'topic'|'option'|'error', payload)`` or ``None``.
 
     Prefer Cuppa flag style ``--help-topic=`` / ``--help-topic``. Also accepts
-    ``help …`` as argv[0] sugar. Does not claim bare ``--help`` / ``-h``.
+    ``help ...`` as argv[0] convenience. Does not claim bare ``--help`` / ``-h``.
     """
     if not argv:
         return None
@@ -348,7 +832,10 @@ def parse_help_argv( argv ):
         token = rest[0]
         if token in _TOPIC_DESTS or token == "all":
             if token == "all":
-                return ( "error", "Topic [all] is not implemented yet; use cuppa -D --help." )
+                return (
+                        "error",
+                        "Topic [all] is not implemented yet; use cuppa -D --help.",
+                )
             return ( "topic", token )
         return ( "option", token )
 
@@ -374,27 +861,34 @@ def parse_help_argv( argv ):
 
 
 def render_help_request( kind, payload, out=None, width: int = 78 ) -> int:
-    """Write a console report. Exit 0 on success, 2 on unknown topic/option."""
+    """Write a console report. Exit 0 on success, 2 on unknown topic/option.
+
+    Enables colour for the report, then restores the previous ``use_colour``
+    latch so unit tests that call this path do not leak colour into later cases.
+    """
+    was_colour = colouriser.use_colour
     colouriser.enable()
-    if kind == "index":
-        write_report_lines( format_topic_index_lines( width=width ), out=out )
-        return 0
-    if kind == "topic":
-        lines = format_topic_help_lines( payload, width=width )
-        write_report_lines( lines, out=out )
-        return 0 if payload in _TOPIC_DESTS else 2
-    if kind == "option":
-        from cuppa.output_processor import strip_ansi
-        lines = format_option_help_lines( payload, width=width )
-        write_report_lines( lines, out=out )
-        unknown = any(
-                "unknown option" in strip_ansi( line ).lower() for line in lines
-        )
-        return 2 if unknown else 0
-    if kind == "error":
-        write_report_lines( [ "", _help_title( str( payload ) ), "" ], out=out )
+    try:
+        if kind == "index":
+            write_report_lines( format_topic_index_lines( width=width ), out=out )
+            return 0
+        if kind == "topic":
+            lines = format_topic_help_lines( payload, width=width )
+            write_report_lines( lines, out=out )
+            return 0 if payload in _TOPIC_DESTS else 2
+        if kind == "option":
+            lines = format_option_help_lines( payload, width=width )
+            write_report_lines( lines, out=out )
+            unknown = any(
+                    "unknown option" in strip_ansi( line ).lower() for line in lines
+            )
+            return 2 if unknown else 0
+        if kind == "error":
+            write_report_lines( [ "", _help_title( str( payload ) ), "" ], out=out )
+            return 2
         return 2
-    return 2
+    finally:
+        colouriser.use_colour = was_colour
 
 
 def argv_requests_structured_help( argv ) -> bool:

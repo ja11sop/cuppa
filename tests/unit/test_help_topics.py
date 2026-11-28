@@ -10,6 +10,7 @@ import io
 import pytest
 
 from cuppa.core import help_topics
+from cuppa.output_processor import strip_ansi
 
 
 pytestmark = pytest.mark.unit
@@ -48,15 +49,15 @@ def test_parse_ignores_bare_scons_help():
 
 
 def test_format_configure_topic_includes_show_conf():
-    text = help_topics.format_topic_help( "configure" )
+    text = strip_ansi( help_topics.format_topic_help( "configure" ) )
     assert "--show-conf" in text
     assert "--show-global-conf" in text
-    assert "dest=show_conf" in text
-    assert "[help]" in text or "help" in text
+    assert "dest=" not in text
+    assert "help:" in text.lower()
 
 
 def test_format_option_help_related_twins():
-    text = help_topics.format_option_help( "--save-conf" )
+    text = strip_ansi( help_topics.format_option_help( "--save-conf" ) )
     assert "--save-conf" in text
     assert "Related" in text
     assert "--save-global-conf" in text
@@ -70,8 +71,169 @@ def test_render_unknown_option_exits_2():
 
 
 def test_topic_index_lists_bootstrap_topics():
-    text = help_topics.format_topic_index()
+    text = strip_ansi( help_topics.format_topic_index() )
     assert "configure" in text
     assert "storage" in text
     assert "output" in text
     assert "--help-topic=" in text
+
+
+def test_storage_folds_aliases_and_shows_current_values():
+    plain = strip_ansi( help_topics.format_topic_help( "storage" ) )
+    assert "--build-root=DESTINATION_PATH (current _build)" in plain
+    assert "--artefacts-root=DESTINATION_PATH (current _artefacts)" in plain
+    assert "--artifacts-root=DESTINATION_PATH (alt spelling)" in plain
+    assert "Deprecated alias --download-root" in plain
+    assert "Deprecated alias --cache-root" in plain
+    # Fixed defaults: no "If not specified" for build-root.
+    assert "If not specified then _build" not in plain
+    # Derived values keep the clause.
+    assert "If not specified then <storage-root>/dependencies is used" in plain
+    assert "If not specified then <storage-root>/downloads is used" in plain
+    assert "relative to the SConstruct root" in plain
+
+    index = strip_ansi( help_topics.format_topic_index() )
+    assert "storage (11)" in index
+
+
+def test_list_format_choice_tree():
+    plain = strip_ansi( help_topics.format_topic_help( "storage" ) )
+    assert "--list-format={text|verbose|json}" in plain
+    assert "overview:" in plain
+    assert "text (default)" in plain
+    assert "related:" in plain
+    assert "--list-scope={all|resolve|referenced|unreferenced|compact}" in plain
+    assert "--list-location" in plain
+    assert "Section filtering for dependency and download listings." in plain
+    assert "Working-copy LOCATION overlay for --list-dependencies." in plain
+    # Old single-paragraph related prose is gone.
+    assert "Section filtering for dependency and download listings is" not in plain
+
+
+def test_list_available_reports_related_list_format_and_order():
+    plain = strip_ansi( help_topics.format_topic_help( "storage" ) )
+    reports_at = plain.find( "--list-available-reports" )
+    format_overview_at = plain.find( "overview: Output format for --list-*" )
+    assert reports_at != -1 and format_overview_at != -1
+    assert reports_at < format_overview_at
+    reports_block = plain[ reports_at : format_overview_at ]
+    assert "related:" in reports_block
+    assert "--list-format={text|verbose|json}" in reports_block
+    assert "Output format for this listing" in reports_block
+
+
+def test_deep_clean_mentions_short_clean_flag():
+    plain = strip_ansi( help_topics.format_option_help( "--deep-clean" ) )
+    assert "-c" in plain
+    assert "--clean" in plain
+    assert "project build products only" in plain
+    assert "'b2 --clean'" in plain
+    assert "'cmake --build --target clean'" in plain
+    assert "--purge-dependencies" in plain
+    assert "--wipe-dependencies" in plain
+
+
+def test_derived_path_placeholder_keeps_tail_coloured():
+    from cuppa.colourise import colouriser
+    colouriser.enable()
+    try:
+        painted = help_topics._colour_help_prose(
+                "If not specified then <storage-root>/dependencies is used"
+        )
+        plain = strip_ansi( painted )
+        assert "<storage-root>/dependencies" in plain
+        # Info colour wraps the full placeholder+tail as one span.
+        assert "\x1b[" in painted
+        assert painted.index( "<storage-root>/dependencies" ) > painted.index( "\x1b[" )
+    finally:
+        colouriser.use_colour = False
+
+
+def test_overview_label_plain_and_list_star_token():
+    from cuppa.colourise import colouriser
+    colouriser.enable()
+    try:
+        painted = help_topics._paint_overview_leaf(
+                "overview: Output format for --list-* options"
+        )
+        plain = strip_ansi( painted )
+        assert plain.startswith( "overview: " )
+        assert "--list-*" in plain
+        # Label is plain; token colour starts at --list-*.
+        assert painted.startswith( "overview: " )
+        assert painted.index( "--list-*" ) > painted.index( "\x1b[" )
+    finally:
+        colouriser.use_colour = False
+
+
+def test_related_heading_muted_flags_muted_bold():
+    from cuppa.colourise import as_subdued, colouriser
+    colouriser.enable()
+    try:
+        lines = []
+        help_topics._append_related_tree(
+                lines,
+                ( { "flag": "--list-scope", "blurb": "Section filtering." }, ),
+                "└── ",
+                "    ",
+                width=78,
+        )
+        heading = next( line for line in lines if "related:" in strip_ansi( line ) )
+        assert as_subdued( "related:" ) in heading
+        assert help_topics._as_muted_bold( "related:" ) not in heading
+
+        styled = help_topics._styled_related_flag(
+                "--list-scope",
+                ( "all", "resolve" ),
+        )
+        assert strip_ansi( styled ) == "--list-scope={all|resolve}"
+        assert styled.startswith( help_topics._as_muted_bold( "--list-scope" ) )
+
+        blurb = help_topics._paint_muted_with_bold_flags(
+                "overlay for --list-dependencies."
+        )
+        assert strip_ansi( blurb ) == "overlay for --list-dependencies."
+        assert help_topics._as_muted_bold( "--list-dependencies" ) in blurb
+    finally:
+        colouriser.use_colour = False
+
+
+def test_quoted_external_commands_are_muted():
+    from cuppa.colourise import as_info, as_subdued, colouriser
+    colouriser.enable()
+    try:
+        painted = help_topics._colour_help_prose(
+                "ensure Boost.Build 'b2 --clean' runs"
+        )
+        assert as_subdued( "'b2 --clean'" ) in painted
+        # Quoted --clean must not also be painted as a Cuppa info flag.
+        assert as_info( "--clean" ) not in painted
+    finally:
+        colouriser.use_colour = False
+
+
+def test_help_cache_root_redirects_to_downloads():
+    plain = strip_ansi( help_topics.format_option_help( "--cache-root" ) )
+    assert "--downloads-root" in plain
+    assert "Deprecated alias --cache-root" in plain
+
+
+def test_colour_latch_restored_after_render():
+    from cuppa.colourise import colouriser
+    colouriser.use_colour = False
+    out = io.StringIO()
+    help_topics.render_help_request( "index", None, out=out )
+    assert colouriser.use_colour is False
+
+
+def test_highlight_values_colours_short_flags():
+    from cuppa.colourise import as_info, colouriser
+    from cuppa.utility import storage
+    colouriser.enable()
+    try:
+        painted = storage.highlight_values( "Specify with -c / --clean", as_info )
+        assert "-c" in strip_ansi( painted )
+        # Short and long flags both receive colour spans when colour is on.
+        assert painted.count( "\x1b[" ) >= 2
+    finally:
+        colouriser.use_colour = False
