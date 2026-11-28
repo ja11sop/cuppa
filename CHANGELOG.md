@@ -38,10 +38,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   project the early catalog omits the ``project`` node. Location and GitLab
   package factories auto-tag ``topics=(<name>,)``. ``cuppa --info`` (text)
   and the end of SCons' flat ``-h`` / ``--help`` dump point at
-  ``cuppa help`` / ``--help-topic=`` for discoverability. ``topics=`` /
-  ``help_spec=`` are documented under Extending cuppa. Bare ``cuppa --help`` /
-  ``-h`` still use SCons' flat dump after ``-D``. Plan:
-  ``design/plans/cli-help-topics.md``.
+  ``cuppa help`` / ``cuppa help {TOPIC|FLAG}`` for discoverability.
+  Tip/package ``add_options`` routes through Cuppa's wrapper so ``topics=``
+  never reaches SCons ``AddOption``. ``topics=`` / ``help_spec=`` are
+  documented under Extending cuppa. Bare ``cuppa --help`` / ``-h`` still use
+  SCons' flat dump after ``-D``. Plan: ``design/plans/cli-help-topics.md``.
 
 - ``StagePackageLibraries`` / ``CollectPackageLibraries`` copy Cuppa package
   shared libraries next to tip programs (sibling ``lib/``; Windows: beside the

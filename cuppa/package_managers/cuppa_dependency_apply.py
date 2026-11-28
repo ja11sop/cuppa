@@ -11,9 +11,9 @@ Prefers ``cuppa-publish.json``; falls back to legacy ``cuppa-dependency.json``.
 from __future__ import annotations
 
 import SCons.Errors
-import SCons.Script
 
 from cuppa.colourise import as_info, as_notice
+from cuppa.core import options as cuppa_options
 from cuppa.log import logger
 from cuppa.package_managers.cuppa_publish_manifest import read_traveling_manifest
 from cuppa.package_managers.package_link_libs import (
@@ -196,7 +196,7 @@ def _ensure_registered( env, entry, parent_registry, parent_name=None ):
     # defaults (gitlab, version from the factory) still apply.
     # add_options is idempotent for the same dependency name (multi-toolchain
     # variant envs clone ``dependencies`` and re-enter synthesis).
-    Factory.add_options( SCons.Script.AddOption )
+    Factory.add_options( cuppa_options.add_option )
     env.setdefault( "dependencies", {} )[name] = Factory.create
     pins[name] = new_bound
     if parent_name:

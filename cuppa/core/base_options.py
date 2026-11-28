@@ -136,8 +136,7 @@ def add_base_options():
                             "(works without -D). Use --list-format=json for "
                             "machine-readable output; --offline skips the "
                             "PyPI latest-version probe. Text mode also "
-                            "points at cuppa help / --help-topic= for "
-                            "structured topic help."
+                            "points at cuppa help for structured topic help."
                     ),
             },
     )

@@ -200,29 +200,33 @@ class Construct(object):
         cuppa.modules.registration.add_options( self.project_generators_key )
         cuppa.modules.registration.add_options( self.methods_key )
 
+        # Route through Cuppa's add_option so topics=/help_spec never reach
+        # SCons AddOption (invalid keyword arguments).
+        add_option = cuppa.core.options.add_option
+
         for method_plugin in iter_entry_points( group='cuppa.method.plugins', name=None ):
             try:
-                method_plugin.load().add_options( SCons.Script.AddOption )
+                method_plugin.load().add_options( add_option )
             except AttributeError:
                 pass
 
         if profiles:
             for profile in profiles:
-                profile.add_options( SCons.Script.AddOption )
+                profile.add_options( add_option )
 
         for profile_plugin in iter_entry_points( group='cuppa.profile.plugins', name=None ):
             try:
-                profile_plugin.load().add_options( SCons.Script.AddOption )
+                profile_plugin.load().add_options( add_option )
             except AttributeError:
                 pass
 
         if dependencies:
             for dependency in dependencies:
-                dependency.add_options( SCons.Script.AddOption )
+                dependency.add_options( add_option )
 
         for dependency_plugin in iter_entry_points( group='cuppa.dependency.plugins', name=None ):
             try:
-                dependency_plugin.load().add_options( SCons.Script.AddOption )
+                dependency_plugin.load().add_options( add_option )
             except AttributeError:
                 pass
 

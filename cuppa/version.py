@@ -98,15 +98,30 @@ def report_info( offline=False, list_format='text', out=None ):
 
     print( "cuppa {}".format( installed_version ), file=out )
     # Discoverability: point operators at structured help (text mode only).
-    from cuppa.colourise import as_emphasised, as_info, as_subdued, colouriser
+    from cuppa.colourise import (
+            as_colour,
+            as_emphasised,
+            as_info,
+            as_subdued,
+            colouriser,
+    )
     was_colour = colouriser.use_colour
     colouriser.enable()
     try:
+        union = (
+                as_subdued( "{" )
+                + as_colour( "success", "TOPIC" )
+                + as_subdued( "|" )
+                + as_colour( "success", "FLAG" )
+                + as_subdued( "}" )
+        )
         tip = (
                 as_subdued( "Try " )
                 + as_emphasised( as_info( "cuppa help" ) )
                 + as_subdued( " or " )
-                + as_emphasised( as_info( "cuppa --help-topic=" ) )
+                + as_emphasised( as_info( "cuppa help" ) )
+                + " "
+                + union
                 + as_subdued( " for structured topic and flag help." )
         )
         print( tip, file=out )

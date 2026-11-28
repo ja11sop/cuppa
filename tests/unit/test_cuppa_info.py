@@ -39,9 +39,9 @@ def test_report_info_text( monkeypatch ):
     cuppa_version.report_info( offline=False, list_format='text', out=out )
     plain = strip_ansi( out.getvalue() )
     assert plain.startswith( "cuppa {}\n".format( get_version() ) )
-    assert "cuppa help" in plain
-    assert "cuppa --help-topic=" in plain
+    assert "Try cuppa help or cuppa help {TOPIC|FLAG}" in plain
     assert "structured topic and flag help" in plain
+    assert "cuppa --help-topic=" not in plain
 
 
 def test_report_info_json_includes_pypi( monkeypatch ):

@@ -236,9 +236,9 @@ def test_argv_wants_scons_flat_help_and_trailer():
     assert not help_topics.argv_wants_scons_flat_help( [ "help" ] )
     plain = strip_ansi( help_topics.format_scons_help_discoverability_trailer() )
     assert plain.lstrip().startswith( "help:" )
-    assert "cuppa help" in plain
-    assert "cuppa --help-topic=" in plain
+    assert "cuppa help or cuppa help {TOPIC|FLAG}" in plain
     assert "grouped Cuppa topics" in plain
+    assert "cuppa --help-topic=" not in plain
 
 
 def test_help_needs_sconstruct_and_argv_rewrite( tmp_path, monkeypatch ):

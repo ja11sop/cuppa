@@ -1406,13 +1406,16 @@ def argv_wants_scons_flat_help( argv ) -> bool:
 
 def format_scons_help_discoverability_trailer() -> str:
     """Short coloured pointer after SCons' flat ``-h`` / ``--help`` dump."""
+    union = _styled_choice_union( ( "TOPIC", "FLAG" ) )
     return (
             "\n"
             + _help_title(
                     as_subdued( "For grouped Cuppa topics and flags, try " )
                     + as_emphasised( as_info( "cuppa help" ) )
                     + as_subdued( " or " )
-                    + as_emphasised( as_info( "cuppa --help-topic=" ) )
+                    + as_emphasised( as_info( "cuppa help" ) )
+                    + " "
+                    + union
                     + as_subdued( "." )
             )
             + "\n"
