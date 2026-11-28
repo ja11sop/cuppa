@@ -125,6 +125,86 @@ _OPTION_RELATED = {
         ),
 }
 
+# Structured non-choice leaves: requires before prose, refused with after.
+# When present, replaces free-form help splitting for topic / option pages.
+# Spawn-processor consumers refused by --raw-output / --scons-output (and the
+# reverse). Keep both directions in sync with process_output_options().
+_PROCESSOR_REFUSED_BY_BACKEND = (
+        "--minimal-output", "--terse-output", "--native-output",
+)
+_BACKEND_REFUSED_BY_PROCESSOR = ( "--raw-output", "--scons-output" )
+
+_OPTION_STRUCTURE = {
+        "raw_output": {
+                "prose": (
+                        "Disable Cuppa colour and do not install the spawn "
+                        "processor. Use --scons-output to skip only the "
+                        "processor and keep colour."
+                ),
+                "refused_with": _PROCESSOR_REFUSED_BY_BACKEND,
+        },
+        "scons_output": {
+                "prose": (
+                        "Do not install Cuppa's spawn processor, so SCons "
+                        "launches child processes itself. Cuppa colour on "
+                        "logs and reports stays. Progress nodes and the "
+                        "cuppa token mask still apply."
+                ),
+                "refused_with": _PROCESSOR_REFUSED_BY_BACKEND,
+        },
+        "terse_output_show_actions": {
+                "requires": ( "--terse-output", ),
+                "prose": (
+                        "Prints the raw SCons action after each status line. "
+                        "Developer aid used for refining the action names."
+                ),
+        },
+        "show_test_cases": {
+                "requires": ( "--terse-output", ),
+                "prose": (
+                        "Print a line for every test case executed within a "
+                        "test binary. Failing cases are printed even without "
+                        "this set."
+                ),
+        },
+        "native_output": {
+                "prose": (
+                        "Pass toolchain diagnostic lines through with the "
+                        "tool's own colour. Not a third transcript: works "
+                        "with --normal-output or --terse-output. Enables "
+                        "toolchain colour flags and skips Cuppa re-colouring."
+                ),
+                "refused_with": _BACKEND_REFUSED_BY_PROCESSOR,
+        },
+        "normal_output": {
+                "prose": (
+                        "Print the normal transcript. Overrides "
+                        "--terse-output, including a choice saved in a "
+                        "configuration file."
+                ),
+                "refused_with": ( "--terse-output", ),
+        },
+        "minimal_output": {
+                "prose": (
+                        "Show only errors and warnings in the output. "
+                        "Requires Cuppa's spawn processor. Ignored with a "
+                        "warning when --native-output is set."
+                ),
+                "refused_with": _BACKEND_REFUSED_BY_PROCESSOR,
+        },
+        "terse_output": {
+                "prose": (
+                        "On a clean tool run, print one success line and hide "
+                        "the command. On a warning or failure, print the "
+                        "command and the processed output. Does not imply "
+                        "--minimal-output. [progress] checkpoints stay under -Q."
+                ),
+                "refused_with": (
+                        "--raw-output", "--scons-output", "--normal-output",
+                ),
+        },
+}
+
 # Structured choice help (overrides flat help prose for topic / option pages).
 _CHOICE_HELP = {
         "list_format": {
@@ -174,6 +254,30 @@ _CHOICE_HELP = {
                                         "--list-dependencies."
                                 ),
                         },
+                ),
+        },
+        "quiet_heartbeat": {
+                "overview": (
+                        "Alive animation style for quiet+TTY heartbeat and for "
+                        "transfer/archive progress. Without a TTY or when "
+                        "--verbosity= overrides quiet, heartbeat diversion is off."
+                ),
+                "choices": (
+                        (
+                                "pulse",
+                                "default",
+                                "ECG-style pulse.",
+                        ),
+                        (
+                                "spinner",
+                                None,
+                                "Classic ASCII spinner.",
+                        ),
+                        (
+                                "off",
+                                None,
+                                "Under -Q/-s, disables the status line.",
+                        ),
                 ),
         },
 }
@@ -419,9 +523,36 @@ def _colour_help_prose( text: str ) -> str:
     return _HELP_TOKEN_RE.sub( replace, plain )
 
 
+def _join_flag_list( flags ) -> str:
+    return " or ".join( flags )
+
+
+def _leaves_from_structure( spec: dict ) -> list[tuple[str, str]]:
+    """``requires`` → ``prose`` → ``refused with`` leaf order."""
+    leaves = []
+    requires = spec.get( "requires" ) or ()
+    if requires:
+        leaves.append(
+                ( "requires", "requires: " + _join_flag_list( requires ) )
+        )
+    prose = spec.get( "prose" )
+    if prose:
+        leaves.append( ( "prose", prose ) )
+    refused = spec.get( "refused_with" ) or ()
+    if refused:
+        leaves.append(
+                ( "refused", "refused with: " + _join_flag_list( refused ) )
+        )
+    return leaves
+
+
 def _split_help_leaves( record: dict ) -> list[tuple[str, str]]:
     """Build ``(kind, text)`` leaves for a non-choice option."""
     dest = record.get( "dest" )
+    structured = _OPTION_STRUCTURE.get( dest )
+    if structured:
+        return _leaves_from_structure( structured )
+
     help_text = " ".join( str( record.get( "help" ) or "" ).split() )
     if not help_text:
         return []
@@ -451,6 +582,23 @@ def _split_help_leaves( record: dict ) -> list[tuple[str, str]]:
         leaves.append( ( "default", clause ) )
     return leaves
 
+
+def _paint_labeled_constraint( text: str, label: str ) -> str:
+    """Muted ``label:`` prefix; flags in the body use normal help colour."""
+    plain = strip_ansi( text )
+    prefix = label + ": "
+    if plain.lower().startswith( label.lower() + ":" ):
+        rest = plain.split( ":", 1 )[1].lstrip()
+        return as_subdued( prefix ) + _colour_help_prose( rest )
+    return _colour_help_prose( plain )
+
+
+def _paint_requires_leaf( text: str ) -> str:
+    return _paint_labeled_constraint( text, "requires" )
+
+
+def _paint_refused_leaf( text: str ) -> str:
+    return _paint_labeled_constraint( text, "refused with" )
 
 def _as_muted_bold( text: str ) -> str:
     """Muted ink with bold — related headings and related flag names."""
@@ -683,7 +831,14 @@ def _format_option_block( record: dict, first: str, carried: str, width: int ) -
                     lines, payload, child_first, child_carried, width
             )
         else:
-            paint = as_subdued if leaf_kind == "deprecated" else _colour_help_prose
+            if leaf_kind == "deprecated":
+                paint = as_subdued
+            elif leaf_kind == "requires":
+                paint = _paint_requires_leaf
+            elif leaf_kind == "refused":
+                paint = _paint_refused_leaf
+            else:
+                paint = _colour_help_prose
             storage.append_tree_prose(
                     lines, payload, child_first, child_carried, paint, width=width
             )

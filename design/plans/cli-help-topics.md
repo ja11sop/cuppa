@@ -97,8 +97,11 @@ enforced). Wrap via shared `storage.append_tree_prose` (same plain-branch +
   setting (e.g. `<storage-root>/dependencies`).
 - Purpose-first prose; fold US-spelling / deprecated aliases under the
   canonical option (muted; omitted from topic counts).
-- Enum options: `--flag={a|b|c}` with muted braces/pipes + green names, then a
-  nested overview / choice / related tree.
+- Enum options: register `choices=` and render `--flag={a|b|c}` with muted
+  braces/pipes + green names, then a nested overview / choice / related tree
+  (not a free-form `=STYLE` metavar).
+- Constraint leaves: muted `requires:` before prose; muted `refused with:`
+  after prose (flags in the body keep normal help colour).
 
 ### B. Group / topic model
 

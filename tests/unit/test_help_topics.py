@@ -6,6 +6,7 @@
 """Structured ``cuppa help`` / ``--help-topic=`` (no project tree)."""
 
 import io
+import re
 
 import pytest
 
@@ -210,6 +211,41 @@ def test_quoted_external_commands_are_muted():
         assert as_info( "--clean" ) not in painted
     finally:
         colouriser.use_colour = False
+
+
+def test_output_requires_and_refused_leaves():
+    plain = strip_ansi( help_topics.format_topic_help( "output" ) )
+    assert "requires: --terse-output" in plain
+    assert "Prints the raw SCons action after each status line" in plain
+    assert "Print a line for every test case executed within a test binary" in plain
+    assert "refused with: --raw-output or --scons-output" in plain
+    assert "refused with: --terse-output" in plain
+    # Spawn backends refuse processor consumers (and the reverse).
+    backend_refused = (
+            "refused with: --minimal-output or --terse-output or --native-output"
+    )
+    # Match topic heads (tree stem), not prose mentions of --scons-output.
+    head = re.compile( r"(?m)^[│\s]*[├└]── --(raw-output|scons-output)\b" )
+    heads = { match.group( 1 ): match.start() for match in head.finditer( plain ) }
+    standard_at = plain.find( "--standard-output" )
+    raw_block = plain[ heads[ "raw-output" ] : heads[ "scons-output" ] ]
+    scons_block = plain[ heads[ "scons-output" ] : standard_at ]
+    assert backend_refused in scons_block
+    assert backend_refused in raw_block
+    assert "Do not combine with" not in scons_block
+    # Constraint leaves are separate — not buried only in a long prose blob.
+    show_actions = plain[
+            plain.find( "--terse-output-show-actions" )
+            : plain.find( "--show-test-cases" )
+    ]
+    assert show_actions.index( "requires:" ) < show_actions.index( "Prints the raw" )
+
+
+def test_quiet_heartbeat_choice_union():
+    plain = strip_ansi( help_topics.format_topic_help( "output" ) )
+    assert "--quiet-heartbeat={pulse|spinner|off}" in plain
+    assert "pulse (default)" in plain
+    assert "STYLE" not in plain.split( "--quiet-heartbeat", 1 )[1][ :80 ]
 
 
 def test_help_cache_root_redirects_to_downloads():
