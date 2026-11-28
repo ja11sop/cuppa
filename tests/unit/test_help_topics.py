@@ -101,10 +101,31 @@ def test_topic_index_lists_bootstrap_topics():
     assert "project (" in text
 
 
+def test_help_needs_sconstruct_and_argv_rewrite():
+    assert help_topics.help_needs_sconstruct( "topic", "project" )
+    assert not help_topics.help_needs_sconstruct( "topic", "build" )
+    assert not help_topics.help_needs_sconstruct( "index", None )
+    rewritten = help_topics.argv_for_sconstruct_help(
+            [ "help", "project" ],
+            ( "topic", "project" ),
+    )
+    assert rewritten[0] == "-D"
+    assert "--help-topic=project" in rewritten
+    assert "help" not in rewritten
+    assert rewritten.count( "project" ) == 0
+    rewritten_flag = help_topics.argv_for_sconstruct_help(
+            [ "--dbg", "--help-topic=project" ],
+            ( "topic", "project" ),
+    )
+    assert "-D" in rewritten_flag
+    assert "--help-topic=project" in rewritten_flag
+    assert "--dbg" in rewritten_flag
+
+
 def test_project_topic_empty_guidance_and_tip_membership( monkeypatch ):
     help_topics.reset_help_catalog_state()
     empty = strip_ansi( help_topics.format_topic_help( "project" ) )
-    assert "No tip options registered yet" in empty
+    assert "No tip options registered in this project" in empty
     assert "cuppa.add_option" in empty
     assert "help_spec=" in empty
 

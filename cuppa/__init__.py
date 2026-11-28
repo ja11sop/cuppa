@@ -90,9 +90,10 @@ def add_option( *args, **kwargs ):
 
     Same call shape as SCons ``AddOption``, plus optional Cuppa-only kwargs
     for structured help (``topics``, ``topic_order``, ``help_spec``). Tip flags
-    always appear under ``--help-topic=project`` once the SConstruct has
-    registered them; enrich ``help_spec`` so topic help is more than a flat
-    one-liner. See Antora *Extending cuppa* → Structured CLI help.
+    always appear under ``cuppa help project`` / ``--help-topic=project``
+    (loads the SConstruct with ``-D``, then exits). Enrich ``help_spec`` so
+    topic help is more than a flat one-liner. See Antora *Extending cuppa* →
+    Structured CLI help.
     """
     import cuppa.core.options
     cuppa.core.options.add_tip_option( *args, **kwargs )

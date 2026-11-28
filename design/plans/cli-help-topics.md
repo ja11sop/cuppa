@@ -342,6 +342,7 @@ remain for weaker adjacency.
 | Settled: `cxx-modules` + `cxx-profiles`; multi-home `--stdcpp` / Clang / limits where relevant into **both** | **Settled** |
 | Topics `cxx-modules` + `cxx-profiles` + `reports`; env → `output`; LTO/limits → `toolchains` | **Done** |
 | Topic `project` (auto-tag tip flags; Extending + CLI hub docs) | **Done** |
+| `cuppa help project` loads SConstruct (`-D`) then exits in `construct.run` | **Done** |
 | Topic `all` | Todo |
 | Antora topic id alignment | Partial — `cli-reference.adoc` + `dependencies-and-develop.adoc` |
 | Pager / fuzzy match | Todo |

@@ -300,7 +300,12 @@ def main():
             argv_wants_info,
             report_info,
     )
-    from cuppa.core.help_topics import parse_help_argv, render_help_request
+    from cuppa.core.help_topics import (
+            argv_for_sconstruct_help,
+            help_needs_sconstruct,
+            parse_help_argv,
+            render_help_request,
+    )
     args = sys.argv[1:]
     if argv_wants_info( args ):
         report_info(
@@ -311,6 +316,13 @@ def main():
     help_request = parse_help_argv( args )
     if help_request is not None:
         kind, payload = help_request
+        # ``project`` needs tip cuppa.add_option registrations from the
+        # SConstruct — fall through into SCons with -D; construct.run exits
+        # after rendering once those flags exist.
+        if help_needs_sconstruct( kind, payload ):
+            args = argv_for_sconstruct_help( args, help_request )
+            sys.argv = [ sys.argv[0] ] + args
+            sys.exit( run_scons( args ) )
         sys.exit( render_help_request( kind, payload ) )
     sys.exit( run_scons( args ) )
 

@@ -905,11 +905,12 @@ def format_topic_help_lines( topic: str, width: int = 78 ) -> list[str]:
     if not records:
         if topic == "project":
             guidance = (
-                    "No tip options registered yet. Project flags from "
-                    "cuppa.add_option appear here after the SConstruct loads "
-                    "(for example cuppa -D --help-topic=project). Pass "
-                    "help_spec= / topics= on cuppa.add_option to enrich this "
-                    "topic — see Extending cuppa → Structured CLI help."
+                    "No tip options registered in this project. "
+                    "cuppa help project / --help-topic=project loads the "
+                    "SConstruct (with -D) so cuppa.add_option flags appear "
+                    "here. Pass help_spec= / topics= on cuppa.add_option to "
+                    "enrich this topic — see Extending cuppa → Structured "
+                    "CLI help."
             )
             storage.append_tree_prose(
                     lines,
@@ -1022,6 +1023,57 @@ def parse_help_argv( argv ):
     if _is_known_topic( topic ):
         return ( "topic", topic )
     return ( "option", topic )
+
+
+def help_needs_sconstruct( kind, payload ) -> bool:
+    """True when tip/project flags must be registered before rendering.
+
+    ``project`` (and later ``all``) only see ``cuppa.add_option`` after the
+    SConstruct evaluates. Other topics use the early Cuppa catalog.
+    """
+    return kind == "topic" and payload == "project"
+
+
+def argv_for_sconstruct_help( argv, request ) -> list:
+    """Rewrite help argv for SCons: ensure ``-D``, keep ``--help-topic=``.
+
+    Drops the ``help`` subcommand and its topic token so SCons does not treat
+    them as build targets. Inserts ``-D`` when missing so nested directories
+    still find the tip SConstruct.
+    """
+    kind, payload = request
+    filtered = []
+    index = 0
+    while index < len( argv ):
+        arg = argv[ index ]
+        if index == 0 and arg == "help":
+            index += 1
+            if (
+                    index < len( argv )
+                    and kind in ( "topic", "option" )
+                    and argv[ index ] == payload
+            ):
+                index += 1
+            continue
+        if arg.startswith( "--help-topic=" ):
+            index += 1
+            continue
+        if arg == "--help-topic":
+            index += 1
+            if index < len( argv ):
+                index += 1
+            continue
+        filtered.append( arg )
+        index += 1
+    if "-D" not in filtered:
+        filtered.insert( 0, "-D" )
+    if kind == "topic":
+        filtered.append( "--help-topic={}".format( payload ) )
+    elif kind == "option":
+        filtered.append( "--help-topic={}".format( payload ) )
+    elif kind == "index":
+        filtered.append( "--help-topic=" )
+    return filtered
 
 
 def render_help_request( kind, payload, out=None, width: int = 78 ) -> int:
