@@ -88,6 +88,7 @@ def test_topic_index_lists_bootstrap_topics():
     assert "cxx-profiles" in text
     assert "reports" in text
     assert "core" in text
+    assert "plugins" in text
     assert "project" in text
     assert "all" in text
     assert "--help-topic=" in text
@@ -101,8 +102,17 @@ def test_topic_index_lists_bootstrap_topics():
     assert "cxx-profiles (" in text
     assert "reports (" in text
     assert "core (" in text
+    assert "plugins (" in text
     assert "project (" in text
     assert "all (" in text
+    # Nested macros: all → core / plugins, then project.
+    all_at = text.index( "all (" )
+    core_at = text.index( "core (" )
+    plugins_at = text.index( "plugins (" )
+    project_at = text.index( "project (" )
+    assert all_at < core_at < plugins_at < project_at
+    assert text.index( "build (" ) > core_at
+    assert text.index( "boost (" ) > plugins_at
 
 
 def test_all_topic_excludes_tip_project_flags( monkeypatch ):
@@ -167,8 +177,10 @@ def test_location_dependency_auto_topic( monkeypatch ):
     order = help_topics.effective_topic_order()
     assert "quince" in order
     assert "quince-postgresql" in order
-    # Auto topics sit with the dependency cluster (after boost, before packages).
-    assert order.index( "boost" ) < order.index( "quince" ) < order.index( "packages" )
+    assert "plugins" in order
+    # Auto topics sit with boost under plugins (after core families).
+    assert order.index( "packages" ) < order.index( "boost" ) < order.index( "quince" )
+    assert order.index( "quince" ) < order.index( "plugins" )
     plain = strip_ansi( help_topics.format_topic_help( "quince" ) )
     assert "--quince-develop" in plain
     assert "--quince-location" in plain
@@ -178,7 +190,28 @@ def test_location_dependency_auto_topic( monkeypatch ):
     ) == ( "topic", "quince-postgresql" )
     index = strip_ansi( help_topics.format_topic_index() )
     assert "quince (" in index
-    assert "quince dependency flags" in index
+    assert "quince plugin flags" in index
+    help_topics.reset_help_catalog_state()
+
+
+def test_plugins_topic_unions_plugin_flags( monkeypatch ):
+    help_topics.reset_help_catalog_state()
+    from cuppa.core import options as cuppa_options
+    monkeypatch.setattr( cuppa_options.SCons.Script, "AddOption", lambda *a, **k: None )
+    help_topics.ensure_cuppa_option_catalog()
+    plain = strip_ansi( help_topics.format_topic_help( "plugins" ) )
+    assert "--boost-latest" in plain
+    assert "--quince-develop" in plain
+    assert "--toolchains" not in plain
+    assert "--show-conf" not in plain
+    assert help_topics.parse_help_argv( [ "help", "plugins" ] ) == (
+            "topic", "plugins"
+    )
+    assert not help_topics.help_needs_sconstruct( "topic", "plugins" )
+    # Index group count is number of plugin topics, not flags.
+    index = strip_ansi( help_topics.format_topic_index() )
+    plugin_ids = help_topics.plugin_topic_ids()
+    assert "plugins ({})".format( len( plugin_ids ) ) in index
     help_topics.reset_help_catalog_state()
 
 
@@ -186,6 +219,7 @@ def test_help_needs_sconstruct_and_argv_rewrite():
     assert help_topics.help_needs_sconstruct( "topic", "project" )
     assert not help_topics.help_needs_sconstruct( "topic", "build" )
     assert not help_topics.help_needs_sconstruct( "topic", "core" )
+    assert not help_topics.help_needs_sconstruct( "topic", "plugins" )
     assert not help_topics.help_needs_sconstruct( "topic", "all" )
     assert not help_topics.help_needs_sconstruct( "index", None )
     rewritten = help_topics.argv_for_sconstruct_help(

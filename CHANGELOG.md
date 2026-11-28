@@ -28,16 +28,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ``develop``, ``dependencies``, and ``cascade``. ``--toolchains`` /
   ``--stdcpp`` also appear in ``build``; ``--stdcpp`` / ``--clang-stdlib``
   also in ``cxx-modules`` and ``cxx-profiles``. Verbosity / env propagation /
-  runners live under ``output``. Macro topics: ``core`` (Cuppa surface minus
-  dependency modules and tip flags), ``project`` (tip ``cuppa.add_option``;
-  loads the SConstruct with ``-D`` then exits), and ``all`` (every non-tip
-  catalog flag including registered dependency modules). Location and GitLab
-  package dependency factories auto-tag ``topics=(<name>,)`` so
-  ``cuppa help quince`` / ``--help-topic=quince-postgresql`` work; the topic
-  index discovers those names after ``boost``. ``topics=`` / ``help_spec=``
-  are documented under Extending cuppa. Bare ``cuppa --help`` / ``-h`` still
-  use SCons' flat dump after ``-D``. Plan:
-  ``design/plans/cli-help-topics.md``.
+  runners live under ``output``. Macro topics: ``core`` (Cuppa families),
+  ``plugins`` (named dependency / profile / method plugin topics such as
+  ``boost`` and ``quince``), ``project`` (tip ``cuppa.add_option``; loads the
+  SConstruct with ``-D`` then exits), and ``all`` (core and plugins). The bare
+  ``cuppa help`` index nests ``all`` → ``core`` / ``plugins``, then
+  ``project``. Location and GitLab package factories auto-tag
+  ``topics=(<name>,)``. ``topics=`` / ``help_spec=`` are documented under
+  Extending cuppa. Bare ``cuppa --help`` / ``-h`` still use SCons' flat dump
+  after ``-D``. Plan: ``design/plans/cli-help-topics.md``.
 
 - ``StagePackageLibraries`` / ``CollectPackageLibraries`` copy Cuppa package
   shared libraries next to tip programs (sibling ``lib/``; Windows: beside the

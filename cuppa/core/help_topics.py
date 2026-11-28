@@ -62,27 +62,23 @@ _TOPIC_BLURBS = {
         "reports": "HTML report link style and remote provider hosts",
         "core": (
                 "Cuppa methods, toolchains, packages, and actions "
-                "(excludes dependency modules and tip project options)"
+                "(excludes plugins and tip project options)"
+        ),
+        "plugins": (
+                "Named dependency / profile / method plugin topics "
+                "(excludes tip project options)"
         ),
         "project": (
                 "Tip cuppa.add_option flags for this project (after SConstruct load)"
         ),
         "all": (
-                "Every non-tip catalog flag, including registered dependency "
-                "modules (excludes tip project options)"
+                "Every non-tip catalog flag (core and plugins; excludes tip "
+                "project options)"
         ),
 }
 
-_TOPIC_ORDER = (
-        "build", "scons", "configure", "storage", "develop", "output",
-        "dependencies", "boost", "packages", "cascade", "toolchains",
-        "cxx-modules", "cxx-profiles", "reports", "core", "project", "all",
-)
-
-# Cuppa family topics that belong in pseudo-topic ``core``. Dependency-module
-# topics (``boost``, auto-tagged location/package names, …) and macros are
-# omitted: a record is ``core`` only when it carries at least one of these.
-_CORE_FAMILY_TOPICS = frozenset( {
+# Cuppa family topics under macro ``core`` (index nest + ``core`` dump allowlist).
+_CORE_FAMILY_ORDER = (
         "build",
         "scons",
         "configure",
@@ -96,7 +92,17 @@ _CORE_FAMILY_TOPICS = frozenset( {
         "cxx-modules",
         "cxx-profiles",
         "reports",
-} )
+)
+_CORE_FAMILY_TOPICS = frozenset( _CORE_FAMILY_ORDER )
+
+# In-tree plugin examples that always appear under macro ``plugins``.
+_PLUGIN_STATIC_TOPICS = ( "boost", )
+
+# Addressable macros (flat known-topic list; index nests them).
+_MACRO_TOPICS = ( "core", "plugins", "project", "all" )
+
+# Flat static membership for discovery (families + static plugins + macros).
+_TOPIC_ORDER = _CORE_FAMILY_ORDER + _PLUGIN_STATIC_TOPICS + _MACRO_TOPICS
 
 # Effective / usual value shown as ``(current …)`` on the flag line. Prefer this
 # over an "If not specified" leaf when the value is a fixed default (not derived
@@ -338,6 +344,13 @@ def _records_for_topic( topic: str ) -> list[dict]:
         ]
         records.sort( key=sort_key )
         return records
+    if topic == "plugins":
+        records = [
+                record for record in catalog.values()
+                if _is_plugins_record( record )
+        ]
+        records.sort( key=sort_key )
+        return records
 
     tagged = [
             record for record in catalog.values()
@@ -359,9 +372,8 @@ def _is_core_record( record: dict ) -> bool:
     """Cuppa-owned surface for pseudo-topic ``core``.
 
     Includes tagged Cuppa families (methods, toolchains, packages, …) and
-    curated SCons catalog entries. Excludes tip/project flags and any
-    dependency-module topic (``boost``, auto-tagged location/package names,
-    untagged registrations).
+    curated SCons catalog entries. Excludes tip/project flags and plugin
+    topics (``boost``, auto-tagged location/package names, …).
     """
     if record.get( "tip_local" ):
         return False
@@ -369,11 +381,11 @@ def _is_core_record( record: dict ) -> bool:
     return any( name in _CORE_FAMILY_TOPICS for name in topics )
 
 
-def _discovered_dependency_topics() -> tuple[str, ...]:
-    """Topic ids present on catalog records but not in the static Cuppa order.
+def _discovered_plugin_topics() -> tuple[str, ...]:
+    """Topic ids on catalog records that are not static Cuppa/macro names.
 
-    Location / package factories auto-tag with the dependency name; those
-    appear in the index after the static families and before the macros.
+    Location / package / profile factories auto-tag with their name; those
+    join ``boost`` under macro ``plugins``.
     """
     catalog = cuppa_options.option_catalog()
     static = set( _TOPIC_ORDER )
@@ -387,28 +399,33 @@ def _discovered_dependency_topics() -> tuple[str, ...]:
     return tuple( sorted( found ) )
 
 
-def effective_topic_order() -> tuple[str, ...]:
-    """Static Cuppa families + discovered dependency topics + macros.
-
-    Auto-tagged dependency names (location / package factories) insert after
-    ``boost`` so they sit with the other dependency topics before packages.
-    """
+def plugin_topic_ids() -> tuple[str, ...]:
+    """Ordered plugin topic ids: static in-tree examples, then discovered."""
     ensure_cuppa_option_catalog()
-    macros = ( "core", "project", "all" )
-    static = [ topic for topic in _TOPIC_ORDER if topic not in macros ]
-    discovered = list( _discovered_dependency_topics() )
-    if "boost" in static:
-        insert_at = static.index( "boost" ) + 1
-        ordered = static[ :insert_at ] + discovered + static[ insert_at: ]
-    else:
-        ordered = static + discovered
-    return tuple( ordered + list( macros ) )
+    return _PLUGIN_STATIC_TOPICS + _discovered_plugin_topics()
+
+
+def _is_plugins_record( record: dict ) -> bool:
+    """Flags owned by named plugin topics (union dump for ``plugins``)."""
+    if record.get( "tip_local" ):
+        return False
+    if _is_core_record( record ):
+        return False
+    plugin_names = set( plugin_topic_ids() )
+    topics = tuple( record.get( "topics" ) or () )
+    return any( name in plugin_names for name in topics )
+
+
+def effective_topic_order() -> tuple[str, ...]:
+    """Flat addressable topics: core families, plugins, then macros."""
+    ensure_cuppa_option_catalog()
+    return _CORE_FAMILY_ORDER + plugin_topic_ids() + _MACRO_TOPICS
 
 
 def _topic_blurb( topic: str ) -> str:
     if topic in _TOPIC_BLURBS:
         return _TOPIC_BLURBS[ topic ]
-    return "{} dependency flags".format( topic )
+    return "{} plugin flags".format( topic )
 
 
 def _is_known_topic( topic: str ) -> bool:
@@ -937,11 +954,90 @@ def _format_option_block( record: dict, first: str, carried: str, width: int ) -
     return lines
 
 
+def _index_topic_head( topic: str, count: int ) -> str:
+    return "{} {}{}".format(
+            as_emphasised( as_info( topic ) ),
+            as_subdued( "(" ),
+            as_emphasised( str( count ) ),
+    ) + as_subdued( ")" )
+
+
+def _append_index_topic(
+        lines: list[str],
+        topic: str,
+        first: str,
+        carried: str,
+        width: int,
+        count: int | None = None,
+        children: list | None = None,
+) -> None:
+    """One index entry: head + muted blurb, optional nested children.
+
+    ``count`` defaults to primary flag count. Group macros such as ``plugins``
+    pass a topic-count override. Blurbs stay prose under the head (not a
+    sibling tree node).
+    """
+    tee, elbow, pipe, gap = storage.glyphs()
+    stub = pipe.rstrip()
+    if count is None:
+        count = len( _primary_records_for_topic( topic ) )
+    lines.append( as_subdued( first ) + _index_topic_head( topic, count ) )
+    blurb = _topic_blurb( topic )
+    if blurb:
+        storage.append_tree_prose(
+                lines,
+                blurb,
+                carried + "  ",
+                carried + "  ",
+                as_subdued,
+                width=width,
+        )
+    if not children:
+        return
+    lines.append( as_subdued( carried + stub ) )
+    total = len( children )
+    for index, child in enumerate( children ):
+        last = index == total - 1
+        child_first = carried + ( elbow if last else tee )
+        child_carried = carried + ( gap if last else pipe )
+        if isinstance( child, tuple ):
+            child_topic, child_count, grandchildren = child
+            _append_index_topic(
+                    lines,
+                    child_topic,
+                    child_first,
+                    child_carried,
+                    width,
+                    count=child_count,
+                    children=grandchildren,
+            )
+        else:
+            _append_index_topic(
+                    lines, child, child_first, child_carried, width
+            )
+        if not last:
+            # Sibling separator at this nest level (parent carried), not the
+            # child's deeper column.
+            lines.append( as_subdued( carried + stub ) )
+
+
 def format_topic_index_lines( width: int = 78 ) -> list[str]:
+    """Nested topic index: ``all`` → ``core`` / ``plugins``, then ``project``."""
     ensure_cuppa_option_catalog()
     order = effective_topic_order()
     tee, elbow, pipe, gap = storage.glyphs()
     stub = pipe.rstrip()
+    plugin_ids = plugin_topic_ids()
+    core_children = list( _CORE_FAMILY_ORDER )
+    plugin_children = list( plugin_ids )
+    all_children = [
+            ( "core", None, core_children ),
+            ( "plugins", len( plugin_ids ), plugin_children ),
+    ]
+    root_children = [
+            ( "all", None, all_children ),
+            "project",
+    ]
     lines = [
             "",
             _help_title(
@@ -949,28 +1045,24 @@ def format_topic_index_lines( width: int = 78 ) -> list[str]:
             ),
             as_subdued( stub ),
     ]
-    total = len( order )
-    for index, topic in enumerate( order ):
+    total = len( root_children )
+    for index, child in enumerate( root_children ):
         last = index == total - 1
         first = elbow if last else tee
         carried = gap if last else pipe
-        blurb = _topic_blurb( topic )
-        count = len( _primary_records_for_topic( topic ) )
-        head = "{} {}{}".format(
-                as_emphasised( as_info( topic ) ),
-                as_subdued( "(" ),
-                as_emphasised( str( count ) ),
-        ) + as_subdued( ")" )
-        lines.append( as_subdued( first ) + head )
-        if blurb:
-            storage.append_tree_prose(
+        if isinstance( child, tuple ):
+            topic, count, grandchildren = child
+            _append_index_topic(
                     lines,
-                    blurb,
-                    carried + "  ",
-                    carried + "  ",
-                    as_subdued,
-                    width=width,
+                    topic,
+                    first,
+                    carried,
+                    width,
+                    count=count,
+                    children=grandchildren,
             )
+        else:
+            _append_index_topic( lines, child, first, carried, width )
         if not last:
             lines.append( as_subdued( stub ) )
     lines.extend( [
@@ -1125,7 +1217,8 @@ def help_needs_sconstruct( kind, payload ) -> bool:
     """True when tip/project flags must be registered before rendering.
 
     ``project`` only sees ``cuppa.add_option`` after the SConstruct evaluates.
-    ``core`` / ``all`` use the early Cuppa catalog and **exclude** tip flags.
+    ``core`` / ``plugins`` / ``all`` use the early Cuppa catalog and
+    **exclude** tip flags.
     """
     return kind == "topic" and payload == "project"
 

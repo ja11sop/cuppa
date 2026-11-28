@@ -63,31 +63,28 @@ cuppa -D --help-topic=project
 ----
 
 `cuppa help`, `cuppa help configure`, and `cuppa help --save-conf` are optional
-short forms for the same reports. Cuppa-owned topics include `build`, `scons`,
-`configure`, `storage`, `develop`, `output`, `dependencies`, `boost`,
-`packages`, `cascade`, `toolchains`, `cxx-modules`, `cxx-profiles`, `reports`,
-`core`, `project`, and `all`. Curated SCons flags (for example `-Q`, `-c`) live
-under `scons` and multi-home into `output` / `build` where useful.
+short forms for the same reports. The bare `cuppa help` **index** nests macros:
 
-Three **macro** topics sit beside the families:
+* `all` — every non-tip catalog flag (early exit; **excludes** tip `project`)
+  **├** `core` — Cuppa family topics (`build`, `scons`, `configure`,
+  `storage`, `develop`, `output`, `dependencies`, `packages`, `cascade`,
+  `toolchains`, `cxx-modules`, `cxx-profiles`, `reports`)
+  **└** `plugins` — named dependency / profile / method plugin topics
+  (`boost`, auto-tagged location/package names such as `quince`, …)
+* `project` — tip `cuppa.add_option` flags for the current SConstruct
 
-* `core` — Cuppa methods / toolchains / packages / actions (early exit;
-  **excludes** dependency modules such as Boost and Quince, and tip
-  `project` options).
-* `all` — every non-tip catalog flag, **including** registered dependency
-  modules (early exit; **excludes** tip `project` options).
-* `project` — tip `cuppa.add_option` flags for the current SConstruct.
-  `cuppa help project` / `--help-topic=project` automatically search upward
-  (`-D`), evaluate the tip far enough to register those flags, print the
-  topic, and exit (no build). Without `help_spec=` you still get the flat
-  `help=` one-liner; pass `help_spec=` / `topics=` to enrich chrome — see
-  xref:extending.adoc#structured-cli-help[Structured CLI help for options].
+`cuppa help core`, `cuppa help plugins`, and `cuppa help all` dump the matching
+flag unions. Curated SCons flags (for example `-Q`, `-c`) live under `scons`
+and multi-home into `output` / `build` where useful.
 
-Built-in **dependency** topics: `boost` is first-class; location dependencies
-(for example `quince`, `quince-postgresql`) and GitLab package factories
-auto-register a topic named after the dependency. Tip-declared packages appear
-under their name once the SConstruct has constructed them (same load path as
-`project`).
+`cuppa help project` / `--help-topic=project` automatically search upward
+(`-D`), evaluate the tip far enough to register those flags, print the topic,
+and exit (no build). Without `help_spec=` you still get the flat `help=`
+one-liner; pass `help_spec=` / `topics=` to enrich chrome — see
+xref:extending.adoc#structured-cli-help[Structured CLI help for options].
+Location and GitLab package factories auto-tag `topics=(<name>,)`; tip-declared
+packages appear under their name once the SConstruct has constructed them
+(same load path as `project`).
 
 Single-option help shows related global/project twins when they exist (for
 example `--save-conf` / `--save-global-conf`). Deprecated and alternate

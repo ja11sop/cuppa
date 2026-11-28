@@ -239,9 +239,10 @@ Candidate topics (refined):
 | `cxx-modules` | `--cxx-modules` (+ deprecated `--modules`); multi-home dialect / Clang flags |
 | `cxx-profiles` | `--cxx-profiles*` enable / enforce / report; multi-home dialect / Clang / error-limit |
 | `reports` | `--reports-*` link style and host lists; Profiles report flags multi-home here |
-| `core` | Cuppa methods / toolchains / packages / actions; excludes dependency modules + tip |
-| `project` | Tip `cuppa.add_option` (after remaining Cuppa-owned topics) |
-| `all` | Every non-tip catalog flag incl. registered dependency modules (excludes `project`) |
+| `core` | Cuppa family allowlist dump; index nests families under it |
+| `plugins` | Named plugin topics dump (`boost`, auto-tagged deps/profiles); index nest |
+| `project` | Tip `cuppa.add_option` (sibling of `all` in the index) |
+| `all` | `core` ∪ `plugins` (excludes `project`); index root nest |
 
 ### Settled: `cxx-modules` and `cxx-profiles` (not one umbrella `cxx`)
 
@@ -315,8 +316,9 @@ remain for weaker adjacency.
 11. Dependency auto-topic (location / package factories → named topics). **Done**
     for location + GitLab package option factories; tip packages still need
     SConstruct load to appear (same as `project`).
-12. Align Antora CLI hub with the same topic ids (cross-links both ways).
-13. Bare `--help` TOC product call; optional pager / fuzzy; optional shared runtime
+12. Nested `cuppa help` index + topic `plugins`. **Done**
+13. Align Antora CLI hub with the same topic ids (cross-links both ways).
+14. Bare `--help` TOC product call; optional pager / fuzzy; optional shared runtime
     constraint table.
 
 ## Open questions
@@ -324,8 +326,8 @@ remain for weaker adjacency.
 1. Should bare `--help` change once topics feel complete, or stay SCons dump?
 2. Topic id for GitLab package flags: `packages` vs `gitlab` vs split consume/publish?
 3. ~~Tip flags: automatic `project` topic vs `all` only?~~ **Settled:** tip flags
-   always include `project` (may multi-home). Macros: `core` (Cuppa-only),
-   `all` (incl. registered dependency modules), `project` (tip).
+   always include `project` (may multi-home). Macros: `core`, `plugins`,
+   `project`, `all`. Index nests `all` → `core` / `plugins`, then `project`.
 4. When to unify `process_*_options` refusals with `help_spec` edges?
 5. ~~Does `--toolchains` multi-home into `build`?~~ **Settled:** yes, with `--stdcpp`.
 6. ~~Dialect / Clang / limit multi-home into cxx topics?~~ **Settled:** yes where
@@ -352,6 +354,7 @@ remain for weaker adjacency.
 | `cuppa help project` loads SConstruct (`-D`) then exits in `construct.run` | **Done** |
 | Topic `all` (excludes tip `project`; early catalog) | **Done** |
 | Topic `core` (excludes Boost / Quince / tip; early catalog) | **Done** |
-| Dependency auto-topic (location / package name → topic; index discovers) | **Done** — `build_with_location` + GitLab package factory `topics=(name,)`; index inserts after `boost` |
+| Dependency auto-topic (location / package name → topic; index discovers) | **Done** — `build_with_location` + GitLab package factory `topics=(name,)` |
+| Nested index + topic `plugins` (`all` → `core` / `plugins`, `project`) | **Done** |
 | Antora topic id alignment | Partial — `cli-reference.adoc` + `dependencies-and-develop.adoc` |
 | Pager / fuzzy match | Todo |
