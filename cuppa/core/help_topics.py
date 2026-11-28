@@ -211,6 +211,13 @@ def reset_help_catalog_state() -> None:
     _catalog_loaded = False
     _tip_help_context = False
     cuppa_options.reset_option_catalog()
+    # Method modules that latch add_options idempotency must reset too, or a
+    # later ensure_cuppa_option_catalog() silently omits their flags.
+    try:
+        from cuppa.methods.cxx_error_limit import reset_error_limit_state_for_tests
+        reset_error_limit_state_for_tests()
+    except Exception:
+        pass
 
 
 def note_tip_help_context() -> None:
