@@ -87,6 +87,48 @@ def test_add_option_stores_help_spec_and_synthesizes_flat_help( monkeypatch ):
     cuppa_options.reset_option_catalog()
 
 
+def test_same_dest_deprecated_alias_merges_without_replacing_canonical( monkeypatch ):
+    cuppa_options.reset_option_catalog()
+    seen = []
+
+    def _fake_add_option( *args, **kwargs ):
+        seen.append( args )
+
+    monkeypatch.setattr( cuppa_options.SCons.Script, "AddOption", _fake_add_option )
+    cuppa_options.add_option(
+            "--cascade",
+            dest="cascade",
+            action="store_true",
+            topics=( "cascade", ),
+            topic_order=10,
+            help_spec={ "prose": "Enable package-dependency cascade." },
+    )
+    cuppa_options.add_option(
+            "--build-and-publish-dependencies",
+            dest="cascade",
+            action="store_true",
+            topics=( "cascade", ),
+            help_spec={
+                    "prose": "Deprecated alias for --cascade.",
+            },
+    )
+    assert len( seen ) == 2
+    record = cuppa_options.option_catalog()[ "cascade" ]
+    assert record[ "flags" ] == ( "--cascade", )
+    assert record[ "deprecated_flags" ] == ( "--build-and-publish-dependencies", )
+    assert "Enable package-dependency cascade" in record[ "help_spec" ][ "prose" ]
+    # Re-registering the same spellings must not call AddOption again.
+    cuppa_options.add_option(
+            "--cascade",
+            dest="cascade",
+            action="store_true",
+            topics=( "cascade", ),
+            help_spec={ "prose": "Enable package-dependency cascade." },
+    )
+    assert len( seen ) == 2
+    cuppa_options.reset_option_catalog()
+
+
 def test_resolve_conf_setting_key_accepts_flag_and_file_forms( monkeypatch ):
     cuppa_options.reset_option_catalog()
     monkeypatch.setattr( cuppa_options.SCons.Script, "AddOption", lambda *a, **k: None )

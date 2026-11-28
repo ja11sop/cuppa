@@ -9,6 +9,8 @@
 #-------------------------------------------------------------------------------
 
 # Scons
+import re
+
 import SCons.Script
 
 
@@ -17,11 +19,20 @@ import SCons.Script
 _tip_local_flags: dict[str, bool] = {}
 
 # Cuppa-owned and tip registrations for structured help (``cuppa help``).
-# Keyed by dest; later registration with the same dest replaces the entry.
+# Keyed by dest; later registration with the same dest merges flag spellings
+# (deprecated aliases that share a dest, e.g. ``--cascade`` /
+# ``--build-and-publish-dependencies``).
 _option_catalog: dict[str, dict] = {}
 
 # Popped before ``AddOption`` — SCons/optparse does not accept these.
 _CUPPA_OPTION_KWARGS = frozenset( ( "topics", "topic_order", "help_spec" ) )
+
+# Matches co-located alias prose so a second registration for the same dest
+# keeps the canonical ``help_spec`` / topics.
+_ALIAS_HELP_PROSE_RE = re.compile(
+        r"^(Deprecated alias|US spelling alias|Alias) for --[\w-]+\.?$",
+        re.IGNORECASE,
+)
 
 
 def reset_tip_local_options() -> None:
@@ -154,27 +165,82 @@ def _register_option( args, kwargs, *, tip_local: bool ) -> None:
     takes_value = _option_takes_separate_value( kwargs )
     flags = _option_strings( args )
     dest = _dest_from_registration( args, kwargs )
-    # Help catalog may register Cuppa options before construct; skip a second
-    # AddOption for the same dest so early ``--help-topic=`` and the project
-    # load do not collide.
-    if not ( dest and dest in _option_catalog ):
+    existing = _option_catalog.get( dest ) if dest else None
+    known_flags = set()
+    if existing:
+        known_flags.update( existing.get( "flags" ) or () )
+        known_flags.update( existing.get( "deprecated_flags" ) or () )
+    # Skip AddOption only when every flag spelling is already catalogued for
+    # this dest (early ``--help-topic=`` then construct). New spellings that
+    # share a dest (deprecated aliases) still need AddOption.
+    if not ( dest and flags and set( flags ).issubset( known_flags ) ):
         SCons.Script.AddOption( *args, **kwargs )
     if dest:
         choices = kwargs.get( "choices" )
-        _option_catalog[ dest ] = {
-                "dest": dest,
-                "flags": tuple( flags ),
-                "help": kwargs.get( "help" ) or "",
-                "metavar": kwargs.get( "metavar" ),
-                "action": kwargs.get( "action" ),
-                "tip_local": tip_local,
-                "takes_value": takes_value,
-                "choices": tuple( choices ) if choices else None,
-                "default": kwargs.get( "default" ),
-                "topics": topics,
-                "topic_order": topic_order,
-                "help_spec": help_spec,
-        }
+        alias_only = bool(
+                help_spec
+                and _ALIAS_HELP_PROSE_RE.match(
+                        str( help_spec.get( "prose" ) or "" ).strip()
+                )
+        )
+        if existing:
+            if tip_local:
+                existing[ "tip_local" ] = True
+            if alias_only:
+                # Same dest, extra spelling — keep canonical help_spec / flags;
+                # fold these under the primary option in topic chrome.
+                deprecated = tuple(
+                        dict.fromkeys(
+                                tuple( existing.get( "deprecated_flags" ) or () )
+                                + tuple( flags )
+                        )
+                )
+                existing[ "deprecated_flags" ] = deprecated
+            else:
+                merged_flags = tuple(
+                        dict.fromkeys(
+                                tuple( existing.get( "flags" ) or () )
+                                + tuple( flags )
+                        )
+                )
+                existing[ "flags" ] = merged_flags
+                if kwargs.get( "help" ):
+                    existing[ "help" ] = kwargs.get( "help" ) or ""
+                if kwargs.get( "metavar" ) is not None:
+                    existing[ "metavar" ] = kwargs.get( "metavar" )
+                if kwargs.get( "action" ) is not None:
+                    existing[ "action" ] = kwargs.get( "action" )
+                existing[ "takes_value" ] = takes_value
+                if choices is not None:
+                    existing[ "choices" ] = tuple( choices )
+                if "default" in kwargs:
+                    existing[ "default" ] = kwargs.get( "default" )
+                if topics:
+                    existing[ "topics" ] = topics
+                if topic_order is not None:
+                    existing[ "topic_order" ] = topic_order
+                if help_spec is not None:
+                    existing[ "help_spec" ] = help_spec
+        else:
+            record = {
+                    "dest": dest,
+                    "flags": tuple( flags ),
+                    "help": kwargs.get( "help" ) or "",
+                    "metavar": kwargs.get( "metavar" ),
+                    "action": kwargs.get( "action" ),
+                    "tip_local": tip_local,
+                    "takes_value": takes_value,
+                    "choices": tuple( choices ) if choices else None,
+                    "default": kwargs.get( "default" ),
+                    "topics": topics,
+                    "topic_order": topic_order,
+                    "help_spec": help_spec,
+            }
+            if alias_only:
+                # Alias registered before its canonical — keep spellings for
+                # lookup; prose still declares the target.
+                record[ "deprecated_flags" ] = tuple( flags )
+            _option_catalog[ dest ] = record
     for flag in flags:
         # Normalise short forms out of tip-local tracking (tips use long opts).
         if not flag.startswith( "--" ):

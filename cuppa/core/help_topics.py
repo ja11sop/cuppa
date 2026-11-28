@@ -337,6 +337,8 @@ def find_option_record( token: str ) -> dict | None:
         for record in catalog.values():
             if key in ( record.get( "flags" ) or () ):
                 return record
+            if key in ( record.get( "deprecated_flags" ) or () ):
+                return record
         if key.startswith( "--" ) and "=" in key:
             return find_option_record( key.split( "=", 1 )[0] )
         return None
@@ -354,6 +356,7 @@ def find_option_record( token: str ) -> dict | None:
     matches = [
             record for record in catalog.values()
             if flag in ( record.get( "flags" ) or () )
+            or flag in ( record.get( "deprecated_flags" ) or () )
     ]
     if len( matches ) == 1:
         return matches[0]
@@ -659,6 +662,10 @@ def _format_choice_block( record: dict, first: str, carried: str, width: int ) -
                             ),
                     )
             )
+    for flag in record.get( "deprecated_flags" ) or ():
+        entries.append(
+                ( "deprecated", "Deprecated alias {}".format( flag ) )
+        )
     related = spec.get( "related" )
     if related:
         entries.append( ( "related", related ) )
@@ -748,6 +755,10 @@ def _format_option_block( record: dict, first: str, carried: str, width: int ) -
                         "deprecated",
                         "Deprecated alias {}".format( _primary_flag( alias_rec ) ),
                 )
+        )
+    for flag in record.get( "deprecated_flags" ) or ():
+        leaves.append(
+                ( "deprecated", "Deprecated alias {}".format( flag ) )
         )
     related = _related_for( record )
 
