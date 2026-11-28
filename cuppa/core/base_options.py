@@ -88,11 +88,22 @@ def add_base_options():
 
     add_option = cuppa.core.options.add_option
 
-    add_option( '--cuppa-mode', dest='cuppa-mode', action='store_true',
-                            help="Marker that this SCons process was launched by the cuppa wrapper "
-                                 "(appended automatically). Does not install the wrapper's stdout "
-                                 "intercept; prefer the cuppa entry point when secrets may appear "
-                                 "in build output" )
+    add_option(
+            "--cuppa-mode",
+            dest="cuppa-mode",
+            action="store_true",
+            topics=( "output", ),
+            topic_order=200,
+            help_spec={
+                    "prose": (
+                            "Marker that this SCons process was launched by "
+                            "the cuppa wrapper (appended automatically). Does "
+                            "not install the wrapper's stdout intercept; "
+                            "prefer the cuppa entry point when secrets may "
+                            "appear in build output."
+                    ),
+            },
+    )
 
     cuppa.core.output_options.add_output_options( add_option )
 
@@ -111,11 +122,23 @@ def add_base_options():
             },
     )
 
-    add_option( '--info', dest='cuppa_info', action='store_true',
-                            help="Print the installed cuppa version and exit without loading the "
-                                 "project sconstruct or running a build. Prefer the cuppa entry "
-                                 "point (works without -D). Use --list-format=json for machine-"
-                                 "readable output; --offline skips the PyPI latest-version probe" )
+    add_option(
+            "--info",
+            dest="cuppa_info",
+            action="store_true",
+            topics=( "output", "build" ),
+            topic_order=5,
+            help_spec={
+                    "prose": (
+                            "Print the installed cuppa version and exit "
+                            "without loading the project sconstruct or "
+                            "running a build. Prefer the cuppa entry point "
+                            "(works without -D). Use --list-format=json for "
+                            "machine-readable output; --offline skips the "
+                            "PyPI latest-version probe."
+                    ),
+            },
+    )
 
     add_option(
             "--projects",
@@ -166,18 +189,47 @@ def add_base_options():
             },
     )
 
-    add_option( '--thirdparty', type='string', nargs=1, action='store',
-                            dest='thirdparty',
-                            metavar='DIR',
-                            help="Thirdparty directory" )
+    add_option(
+            "--thirdparty",
+            type="string",
+            nargs=1,
+            action="store",
+            dest="thirdparty",
+            metavar="DIR",
+            topics=( "build", ),
+            topic_order=140,
+            help_spec={
+                    "prose": "Third-party directory used by dependency layouts.",
+            },
+    )
 
-    add_option( '--runner', type='string', nargs=1, action='store',
-                            dest='runner',
-                            help="The test runner to use for executing tests. The default is the"
-                                 " process test runner" )
+    add_option(
+            "--runner",
+            type="string",
+            nargs=1,
+            action="store",
+            dest="runner",
+            metavar="NAME",
+            topics=( "output", "build" ),
+            topic_order=150,
+            help_spec={
+                    "prose": (
+                            "Test runner for executing tests. The default is "
+                            "the process test runner."
+                    ),
+            },
+    )
 
-    add_option( '--dump',   dest='dump', action='store_true',
-                            help="Dump the default environment and exit" )
+    add_option(
+            "--dump",
+            dest="dump",
+            action="store_true",
+            topics=( "output", ),
+            topic_order=160,
+            help_spec={
+                    "prose": "Dump the default construction environment and exit.",
+            },
+    )
 
     add_option(
             "--parallel",
@@ -218,35 +270,117 @@ def add_base_options():
             },
     )
 
-    verbosity_choices = ( 'trace', 'debug', 'exception', 'info', 'warn', 'error' )
+    verbosity_choices = ( "trace", "debug", "exception", "info", "warn", "error" )
 
-    add_option( '--verbosity', dest='verbosity', choices=verbosity_choices, nargs=1, action='store',
-                            help="The verbosity level that you wish to run cuppa at. The default level"
-                                 " is \"info\". VERBOSITY may be one of {}".format( str(verbosity_choices) ) )
+    add_option(
+            "--verbosity",
+            dest="verbosity",
+            choices=verbosity_choices,
+            nargs=1,
+            action="store",
+            topics=( "output", ),
+            topic_order=170,
+            help_spec={
+                    "overview": (
+                            "Cuppa logger threshold. Overrides the level -Q "
+                            "or -s would set and disables the quiet heartbeat."
+                    ),
+                    "choice_help": tuple(
+                            (
+                                    name,
+                                    "default" if name == "info" else None,
+                                    None,
+                            )
+                            for name in verbosity_choices
+                    ),
+            },
+    )
 
-    add_option( '--enable-thirdparty-logging', dest='enable-thirdparty-logging', action='store_true',
-                            help="Enables log messages from thirdparty modules that cuppa uses, for example from pip" )
+    add_option(
+            "--enable-thirdparty-logging",
+            dest="enable-thirdparty-logging",
+            action="store_true",
+            topics=( "output", ),
+            topic_order=180,
+            help_spec={
+                    "prose": (
+                            "Enable log messages from third-party modules "
+                            "Cuppa uses (for example pip)."
+                    ),
+            },
+    )
 
-    add_option( '--propagate-env', dest='propagate-env', action='store_true',
-                            help="Propagate the current environment including PATH to all sub-processes when"
-                                 " building" )
+    add_option(
+            "--propagate-env",
+            dest="propagate-env",
+            action="store_true",
+            topics=( "output", ),
+            topic_order=190,
+            help_spec={
+                    "prose": (
+                            "Propagate the current environment including PATH "
+                            "to all sub-processes when building."
+                    ),
+            },
+    )
 
-    add_option( '--propagate-path', dest='propagate-path', action='store_true',
-                            help="Propagate the current environment PATH (only) to all sub-processes when"
-                                 " building" )
+    add_option(
+            "--propagate-path",
+            dest="propagate-path",
+            action="store_true",
+            topics=( "output", ),
+            topic_order=191,
+            help_spec={
+                    "prose": (
+                            "Propagate the current environment PATH (only) to "
+                            "all sub-processes when building."
+                    ),
+            },
+    )
 
-    add_option( '--merge-path', dest='merge-path', action='store_true',
-                            help="Merge the current environment PATH (only) to all sub-processes when"
-                                 " building" )
+    add_option(
+            "--merge-path",
+            dest="merge-path",
+            action="store_true",
+            topics=( "output", ),
+            topic_order=192,
+            help_spec={
+                    "prose": (
+                            "Merge the current environment PATH (only) into "
+                            "all sub-processes when building."
+                    ),
+            },
+    )
 
-    add_option( '--inherit-process-env', dest='inherit-process-env', action='store_true',
-                            help="When running tests or env.Run shell commands, merge the current"
-                                 " process environment into each child at spawn time (env['ENV'] wins"
-                                 " on clashes). Prefer export_for_subprocess or returning a dict from"
-                                 " Run callables." )
+    add_option(
+            "--inherit-process-env",
+            dest="inherit-process-env",
+            action="store_true",
+            topics=( "output", ),
+            topic_order=193,
+            help_spec={
+                    "prose": (
+                            "When running tests or env.Run shell commands, "
+                            "merge the current process environment into each "
+                            "child at spawn time (env['ENV'] wins on "
+                            "clashes). Prefer export_for_subprocess or "
+                            "returning a dict from Run callables."
+                    ),
+            },
+    )
 
-    add_option( '--use-shell', dest='use-shell', action='store_true',
-                            help="Setting to true means all subprocess calls are called with Shell=True" )
+    add_option(
+            "--use-shell",
+            dest="use-shell",
+            action="store_true",
+            topics=( "output", ),
+            topic_order=194,
+            help_spec={
+                    "prose": (
+                            "Run all subprocess calls with shell=True."
+                    ),
+            },
+    )
 
 #    add_option( '--b2',     dest='b2', action='store_true',
 #                            help='Execute boost.build by calling b2 or bjam' )
@@ -255,12 +389,36 @@ def add_base_options():
 #                            dest='b2_path',
 #                            help='Specify a path to bjam or b2' )
 
-    decider_choices = ( 'timestamp-newer', 'timestamp-match', 'MD5', 'MD5-timestamp' )
+    decider_choices = (
+            "timestamp-newer",
+            "timestamp-match",
+            "MD5",
+            "MD5-timestamp",
+    )
 
-    add_option( '--decider', dest='decider', choices=decider_choices, nargs=1, action='store',
-                            help="The decider to use for determining if a dependency has changed."
-                                 " Refer to the Scons manual for more details. By default \"MD5-timestamp\""
-                                 " is used. DECIDER may be one of {}".format( str(decider_choices) ) )
+    add_option(
+            "--decider",
+            dest="decider",
+            choices=decider_choices,
+            nargs=1,
+            action="store",
+            topics=( "output", "build" ),
+            topic_order=195,
+            help_spec={
+                    "overview": (
+                            "SCons decider for whether a dependency has "
+                            "changed. See the SCons manual for details."
+                    ),
+                    "choice_help": tuple(
+                            (
+                                    name,
+                                    "default" if name == "MD5-timestamp" else None,
+                                    None,
+                            )
+                            for name in decider_choices
+                    ),
+            },
+    )
 
     cuppa.core.storage_options.add_storage_options( add_option )
 

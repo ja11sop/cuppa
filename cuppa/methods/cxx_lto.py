@@ -43,12 +43,20 @@ class CxxDisableLtoMethod:
     @classmethod
     def add_options( cls, add_option ):
         add_option(
-            '--cxx-disable-lto',
-            dest='cxx_disable_lto',
-            action='store_true',
-            help="Omit release LTO flags (-flto / -flto=auto / -ffat-lto-objects) from "
-                 "compile and link, and do not switch to gcc-ar / llvm-ar. Useful for "
-                 "diagnosing --rel incremental rebuilds; --rel still uses -O3 -DNDEBUG",
+                "--cxx-disable-lto",
+                dest="cxx_disable_lto",
+                action="store_true",
+                topics=( "toolchains", "build" ),
+                topic_order=230,
+                help_spec={
+                        "prose": (
+                                "Omit release LTO flags (-flto / -flto=auto / "
+                                "-ffat-lto-objects) from compile and link, and "
+                                "do not switch to gcc-ar / llvm-ar. Useful for "
+                                "diagnosing --rel incremental rebuilds; --rel "
+                                "still uses -O3 -DNDEBUG."
+                        ),
+                },
         )
 
     @classmethod

@@ -75,21 +75,36 @@ class CxxProfilesMethod:
     @classmethod
     def add_options( cls, add_option ):
         add_option(
-            '--cxx-profiles',
-            dest='cxx_profiles',
-            action='store_true',
-            help='Enable the C++ Profiles framework (-fprofiles) when the '
-                 'toolchain supports it (Profiles-capable Clang archives)',
+                "--cxx-profiles",
+                dest="cxx_profiles",
+                action="store_true",
+                topics=( "cxx-profiles", ),
+                topic_order=10,
+                help_spec={
+                        "prose": (
+                                "Enable the C++ Profiles framework "
+                                "(-fprofiles) when the toolchain supports it "
+                                "(Profiles-capable Clang archives)."
+                        ),
+                },
         )
         add_option(
-            '--cxx-profiles-enforce',
-            dest='cxx_profiles_enforce',
-            type='string',
-            nargs=1,
-            action='store',
-            help='Comma-separated profile designators to enforce on every C++ '
-                 'translation unit (implies --cxx-profiles). Example: '
-                 '--cxx-profiles-enforce=std::init',
+                "--cxx-profiles-enforce",
+                dest="cxx_profiles_enforce",
+                type="string",
+                nargs=1,
+                action="store",
+                metavar="LIST",
+                topics=( "cxx-profiles", ),
+                topic_order=20,
+                help_spec={
+                        "prose": (
+                                "Comma-separated profile designators to "
+                                "enforce on every C++ translation unit "
+                                "(implies --cxx-profiles)."
+                        ),
+                        "examples": ( "--cxx-profiles-enforce=std::init", ),
+                },
         )
 
     @classmethod

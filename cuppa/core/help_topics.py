@@ -47,7 +47,9 @@ _TOPIC_BLURBS = {
         "configure": "Project and global configure.conf / ~/.cuppaconfig flags",
         "storage": "Build / dependency roots and local storage maintenance",
         "develop": "Local develop working copies and location branch policy",
-        "output": "Transcript, colour, spawn processor, and heartbeat flags",
+        "output": (
+                "Transcript, colour, verbosity, env propagation, and runners"
+        ),
         "dependencies": (
                 "List, reclaim, and refresh dependency extracts and downloads"
         ),
@@ -55,11 +57,15 @@ _TOPIC_BLURBS = {
         "packages": "Publish / stage packages and GitLab consume lookup",
         "cascade": "Cascade nest, publisher forest, and amend companions",
         "toolchains": "Toolchain selection, archives, identity, and dialects",
+        "cxx-modules": "C++ modules enablement and related dialect flags",
+        "cxx-profiles": "C++ Profiles enable, enforce, and report flags",
+        "reports": "HTML report link style and remote provider hosts",
 }
 
 _TOPIC_ORDER = (
         "build", "scons", "configure", "storage", "develop", "output",
         "dependencies", "boost", "packages", "cascade", "toolchains",
+        "cxx-modules", "cxx-profiles", "reports",
 )
 
 # Effective / usual value shown as ``(current …)`` on the flag line. Prefer this
@@ -120,9 +126,8 @@ def ensure_cuppa_option_catalog() -> None:
 
     Uses real ``AddOption`` when SCons allows it (works outside a project).
     Configure flags register at import; base/storage/output via
-    ``add_base_options``; variants via module registration; built-in Boost
-    via ``Boost.add_options``; curated SCons flags via catalog-only
-    ``scons_help``.
+    ``add_base_options``; variants / dependencies / methods / toolchains via
+    module registration; curated SCons flags via catalog-only ``scons_help``.
     """
     global _catalog_loaded
     if _catalog_loaded and cuppa_options.option_catalog():
@@ -133,27 +138,12 @@ def ensure_cuppa_option_catalog() -> None:
     import cuppa.modules.registration
     cuppa.configure.add_configure_options()
     base_options.add_base_options()
+    # Same ``topics=`` path construct uses (``__all__`` walk; nested packages
+    # under a family are not treated as option modules).
     cuppa.modules.registration.add_options( "variants" )
-    # Built-in dependency families that own a help topic. Prefer a direct
-    # ``add_options`` call over ``registration.add_options("dependencies")``
-    # so nested packages under ``cuppa.dependencies`` (e.g. ``boost/``) are
-    # not walked as option modules during early ``--help-topic=``.
-    from cuppa.dependencies.build_with_boost import Boost
-    Boost.add_options( cuppa_options.add_option )
-    from cuppa.methods.manage_packages import PublishPackageMethod
-    PublishPackageMethod.add_options( cuppa_options.add_option )
-    from cuppa.toolchains.identity import (
-            PackageConsumeIdentity,
-            ToolchainIdentity,
-    )
-    PackageConsumeIdentity.add_options( cuppa_options.add_option )
-    ToolchainIdentity.add_options( cuppa_options.add_option )
-    from cuppa.toolchains import toolchain_archive
-    toolchain_archive.add_options( cuppa_options.add_option )
-    from cuppa.toolchains.clang import Clang
-    Clang.add_options( cuppa_options.add_option )
-    from cuppa.methods.stdcpp import StdCppMethod
-    StdCppMethod.add_options( cuppa_options.add_option )
+    cuppa.modules.registration.add_options( "dependencies" )
+    cuppa.modules.registration.add_options( "methods" )
+    cuppa.modules.registration.add_options( "toolchains" )
     # Construct registers the live callback; catalog-only here for early help.
     cuppa_options.register_help_option(
             "--toolchains",
@@ -374,6 +364,8 @@ def find_option_record( token: str ) -> dict | None:
                 return record
             if key in ( record.get( "deprecated_flags" ) or () ):
                 return record
+            if key in ( record.get( "alt_flags" ) or () ):
+                return record
         if key.startswith( "--" ) and "=" in key:
             return find_option_record( key.split( "=", 1 )[0] )
         return None
@@ -392,6 +384,7 @@ def find_option_record( token: str ) -> dict | None:
             record for record in catalog.values()
             if flag in ( record.get( "flags" ) or () )
             or flag in ( record.get( "deprecated_flags" ) or () )
+            or flag in ( record.get( "alt_flags" ) or () )
     ]
     if len( matches ) == 1:
         return matches[0]
@@ -781,6 +774,12 @@ def _format_option_block( record: dict, first: str, carried: str, width: int ) -
         remark = as_subdued( " (alt spelling)" )
         lines.append(
                 as_subdued( carried ) + _styled_flag( alias_rec, muted=True ) + remark
+        )
+    for flag in record.get( "alt_flags" ) or ():
+        lines.append(
+                as_subdued( carried )
+                + as_subdued( flag )
+                + as_subdued( " (alt spelling)" )
         )
 
     leaves = _split_help_leaves( record )

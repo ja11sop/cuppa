@@ -53,7 +53,7 @@ class Clang(object):
                 choices=cls._stdlib_choices,
                 nargs=1,
                 action="store",
-                topics=( "toolchains", ),
+                topics=( "toolchains", "cxx-modules", "cxx-profiles" ),
                 topic_order=70,
                 help_spec={
                         "overview": (

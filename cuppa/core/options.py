@@ -170,6 +170,7 @@ def _register_option( args, kwargs, *, tip_local: bool ) -> None:
     if existing:
         known_flags.update( existing.get( "flags" ) or () )
         known_flags.update( existing.get( "deprecated_flags" ) or () )
+        known_flags.update( existing.get( "alt_flags" ) or () )
     # Skip AddOption only when every flag spelling is already catalogued for
     # this dest (early ``--help-topic=`` then construct). New spellings that
     # share a dest (deprecated aliases) still need AddOption.
@@ -177,25 +178,31 @@ def _register_option( args, kwargs, *, tip_local: bool ) -> None:
         SCons.Script.AddOption( *args, **kwargs )
     if dest:
         choices = kwargs.get( "choices" )
+        alias_prose = (
+                str( help_spec.get( "prose" ) or "" ).strip()
+                if help_spec else ""
+        )
         alias_only = bool(
-                help_spec
-                and _ALIAS_HELP_PROSE_RE.match(
-                        str( help_spec.get( "prose" ) or "" ).strip()
-                )
+                help_spec and _ALIAS_HELP_PROSE_RE.match( alias_prose )
         )
         if existing:
             if tip_local:
                 existing[ "tip_local" ] = True
             if alias_only:
                 # Same dest, extra spelling — keep canonical help_spec / flags;
-                # fold these under the primary option in topic chrome.
-                deprecated = tuple(
+                # fold under the primary option (deprecated vs alt by prose).
+                bucket = (
+                        "deprecated_flags"
+                        if alias_prose.lower().startswith( "deprecated" )
+                        else "alt_flags"
+                )
+                merged = tuple(
                         dict.fromkeys(
-                                tuple( existing.get( "deprecated_flags" ) or () )
+                                tuple( existing.get( bucket ) or () )
                                 + tuple( flags )
                         )
                 )
-                existing[ "deprecated_flags" ] = deprecated
+                existing[ bucket ] = merged
             else:
                 merged_flags = tuple(
                         dict.fromkeys(
@@ -239,7 +246,12 @@ def _register_option( args, kwargs, *, tip_local: bool ) -> None:
             if alias_only:
                 # Alias registered before its canonical — keep spellings for
                 # lookup; prose still declares the target.
-                record[ "deprecated_flags" ] = tuple( flags )
+                bucket = (
+                        "deprecated_flags"
+                        if alias_prose.lower().startswith( "deprecated" )
+                        else "alt_flags"
+                )
+                record[ bucket ] = tuple( flags )
             _option_catalog[ dest ] = record
     for flag in flags:
         # Normalise short forms out of tip-local tracking (tips use long opts).

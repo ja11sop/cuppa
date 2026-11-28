@@ -84,6 +84,9 @@ def test_topic_index_lists_bootstrap_topics():
     assert "packages" in text
     assert "cascade" in text
     assert "toolchains" in text
+    assert "cxx-modules" in text
+    assert "cxx-profiles" in text
+    assert "reports" in text
     assert "--help-topic=" in text
     assert "develop (" in text
     assert "dependencies (" in text
@@ -91,6 +94,9 @@ def test_topic_index_lists_bootstrap_topics():
     assert "packages (" in text
     assert "cascade (" in text
     assert "toolchains (" in text
+    assert "cxx-modules (" in text
+    assert "cxx-profiles (" in text
+    assert "reports (" in text
 
 
 def test_develop_topic_requires_refused_and_current():
@@ -170,6 +176,39 @@ def test_storage_topic_comes_from_colocated_help_spec():
     plain = strip_ansi( help_topics.format_topic_help( "storage" ) )
     assert "requires: -c/--clean" in plain
     assert "--list-format={text|verbose|json}" in plain
+
+
+def test_cxx_modules_profiles_and_reports_topics():
+    help_topics.reset_help_catalog_state()
+    help_topics.ensure_cuppa_option_catalog()
+    from cuppa.core import options as cuppa_options
+    catalog = cuppa_options.option_catalog()
+    assert "cxx-modules" in catalog[ "cxx_modules" ][ "topics" ]
+    assert "cxx-modules" in catalog[ "stdcpp" ][ "topics" ]
+    assert "cxx-profiles" in catalog[ "stdcpp" ][ "topics" ]
+    assert "cxx-modules" in catalog[ "clang-stdlib" ][ "topics" ]
+    assert "cxx-profiles" in catalog[ "cxx_profiles" ][ "topics" ]
+    assert "reports" in catalog[ "cxx_profiles_report" ][ "topics" ]
+    assert "reports" in catalog[ "reports_link_style" ][ "topics" ]
+    assert "cxx-profiles" in catalog[ "cxx_error_limit" ][ "topics" ]
+    plain_mod = strip_ansi( help_topics.format_topic_help( "cxx-modules" ) )
+    assert "--cxx-modules" in plain_mod
+    assert "--stdcpp={" in plain_mod
+    assert "--clang-stdlib={" in plain_mod
+    assert "Deprecated alias --modules" in plain_mod
+    plain_prof = strip_ansi( help_topics.format_topic_help( "cxx-profiles" ) )
+    assert "--cxx-profiles" in plain_prof
+    assert "--cxx-profiles-enforce=LIST" in plain_prof
+    assert "--cxx-profiles-report" in plain_prof
+    assert "--cxx-error-limit=N" in plain_prof
+    plain_rep = strip_ansi( help_topics.format_topic_help( "reports" ) )
+    assert "--reports-link-style={" in plain_rep
+    assert "--reports-remote-provider-hints" in plain_rep
+    assert "--no-reports-remote-provider-hints (alt spelling)" in plain_rep
+    plain_out = strip_ansi( help_topics.format_topic_help( "output" ) )
+    assert "--verbosity={" in plain_out
+    assert "--propagate-env" in plain_out
+    assert "--decider={" in plain_out
 
 
 def test_toolchains_topic_comes_from_colocated_help_spec():

@@ -235,9 +235,37 @@ Candidate topics (refined):
 | `boost` | `--boost-*` — first proof of dependency-scoped topic |
 | `packages` | Package consume / publish / latest (name TBD vs `gitlab`) |
 | `cascade` | `--cascade*`, publishers, amend |
-| `toolchains` | `--toolchains`, archive / identity / stdlib |
-| `profiles` | `--cxx-profiles*` |
+| `toolchains` | `--toolchains`, archive / identity / stdlib / LTO / error-limit; primary home for `--stdcpp` |
+| `cxx-modules` | `--cxx-modules` (+ deprecated `--modules`); multi-home dialect / Clang flags |
+| `cxx-profiles` | `--cxx-profiles*` enable / enforce / report; multi-home dialect / Clang / error-limit |
+| `reports` | `--reports-*` link style and host lists; Profiles report flags multi-home here |
+| `project` | Tip `cuppa.add_option` (after remaining Cuppa-owned topics) |
 | `all` | Everything (compatibility dump) |
+
+### Settled: `cxx-modules` and `cxx-profiles` (not one umbrella `cxx`)
+
+Keep **two topics**, matching Antora deep pages and the flag prefixes. Do **not** ship a
+combined `cxx` that also vacuums up every dialect / LTO / limit flag by default — that
+recreates the rejected overlapping-`common` problem beside `toolchains`. Primary homes stay
+with the declaring family (`toolchains` for `--stdcpp` / `--clang-stdlib`, etc.).
+
+**Multi-home when relevant (same rule for both topics):** flags whose primary home is
+elsewhere still take `topics=` membership in `cxx-modules` and/or `cxx-profiles` when
+operators set them *for* that feature. Prefer membership over a related-only leaf in those
+cases — same pattern as `-Q`/`-s` in `output` or `--list-format` across list topics.
+
+Examples (not exhaustive; apply the same test as we wire each family):
+
+| Flag (primary home) | Also in | Why |
+|---------------------|---------|-----|
+| `--stdcpp` (`toolchains`, `build`) | `cxx-modules`, `cxx-profiles` | Dialect floor / Profiles-capable builds |
+| `--clang-stdlib` (`toolchains`) | `cxx-modules`, `cxx-profiles` when Clang-specific | Stdlib choice matters for modules/Profiles on Clang |
+| Other Clang-only toggles (e.g. `--clang-disable-debug-for-auto`) | Only if that feature story needs them | Skip if incidental |
+| `--cxx-error-limit*` | `cxx-profiles` (report path) | Unlimited / capped diagnostics for Profiles HTML/JSON |
+
+Do **not** multi-home a toolchain flag into both cxx topics just because it exists — only
+where the feature docs / runtime interaction make it part of that story. Related leaves
+remain for weaker adjacency.
 
 ### C. Single-option lookup
 
@@ -277,10 +305,13 @@ Candidate topics (refined):
 3. Topic `dependencies` (inventory / remove / purge family). **Done**
 4. Topic `boost` — prove dependency-scoped topic tagging. **Done**
 5. Topic `packages` + `cascade`. **Done**
-6. Topic `toolchains`. **Done** — Antora alignment / profiles **Next**
-7. Align Antora CLI hub with the same topic ids (cross-links both ways).
-8. Bare `--help` TOC product call; optional pager / fuzzy; optional shared runtime
-   constraint table.
+6. Topic `toolchains`. **Done**
+7. Topics `cxx-modules` + `cxx-profiles` + `reports`; fold env/verbosity into
+   `output`; LTO / error-limit into `toolchains`. **Done**
+8. Topic `project` (tip flags), then `all`. **Next**
+9. Align Antora CLI hub with the same topic ids (cross-links both ways).
+10. Bare `--help` TOC product call; optional pager / fuzzy; optional shared runtime
+    constraint table.
 
 ## Open questions
 
@@ -288,8 +319,9 @@ Candidate topics (refined):
 2. Topic id for GitLab package flags: `packages` vs `gitlab` vs split consume/publish?
 3. Tip flags: automatic `project` topic vs `all` only?
 4. When to unify `process_*_options` refusals with `help_spec` edges?
-5. Does `--toolchains` multi-home into `build`, or stay `toolchains`-only with a
-   related leaf from `build`?
+5. ~~Does `--toolchains` multi-home into `build`?~~ **Settled:** yes, with `--stdcpp`.
+6. ~~Dialect / Clang / limit multi-home into cxx topics?~~ **Settled:** yes where
+   relevant for **both** `cxx-modules` and `cxx-profiles` (see table above).
 
 ## Progress
 
@@ -306,5 +338,8 @@ Candidate topics (refined):
 | Topic `boost` (dependency-topic proof) | **Done** — `Boost.add_options` topics=`boost`; early catalog registers Boost directly |
 | Topic `packages` + `cascade` | **Done** — publish/stage/amend + GitLab lookup; cascade companions + publishers |
 | Topic `toolchains` | **Done** — select/list/archive/identity/stdlib/stdcpp; `--toolchains`/`--stdcpp` also in `build` |
+| Settled: `cxx-modules` + `cxx-profiles`; multi-home `--stdcpp` / Clang / limits where relevant into **both** | **Settled** |
+| Topics `cxx-modules` + `cxx-profiles` + `reports`; env → `output`; LTO/limits → `toolchains` | **Done** |
+| Topic `project` then `all` | Todo |
 | Antora topic id alignment | Partial — `cli-reference.adoc` + `dependencies-and-develop.adoc` |
 | Pager / fuzzy match | Todo |

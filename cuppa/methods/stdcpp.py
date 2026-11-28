@@ -32,7 +32,7 @@ class StdCppMethod:
                 choices=cls.stdcpp_choices,
                 nargs=1,
                 action="store",
-                topics=( "toolchains", "build" ),
+                topics=( "toolchains", "build", "cxx-modules", "cxx-profiles" ),
                 topic_order=90,
                 help_spec={
                         "overview": (
