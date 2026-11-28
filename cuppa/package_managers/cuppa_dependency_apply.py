@@ -196,7 +196,7 @@ def _ensure_registered( env, entry, parent_registry, parent_name=None ):
     # defaults (gitlab, version from the factory) still apply.
     # add_options is idempotent for the same dependency name (multi-toolchain
     # variant envs clone ``dependencies`` and re-enter synthesis).
-    Factory.add_options( cuppa_options.add_option )
+    Factory.add_options( cuppa_options.add_tip_dependency_option )
     env.setdefault( "dependencies", {} )[name] = Factory.create
     pins[name] = new_bound
     if parent_name:

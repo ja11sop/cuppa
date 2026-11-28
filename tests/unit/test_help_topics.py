@@ -202,7 +202,7 @@ def test_location_dependency_auto_topic( monkeypatch ):
     ) == ( "topic", "quince-postgresql" )
     index = strip_ansi( help_topics.format_topic_index() )
     assert "quince (" in index
-    assert "quince plugin flags" in index
+    assert "Location dependency flags" in index
     help_topics.reset_help_catalog_state()
 
 
@@ -297,6 +297,63 @@ def test_index_shows_project_count_after_tip_context( monkeypatch ):
     assert text.index( "all (" ) < text.index( "project (1)" )
     cuppa_options.reset_tip_local_options()
     help_topics.reset_help_catalog_state()
+
+
+def test_tip_dependency_topics_nest_under_project( monkeypatch ):
+    help_topics.reset_help_catalog_state()
+    from cuppa.core import options as cuppa_options
+    from cuppa.build_with_location import location_dependency
+    from cuppa.build_with_package import (
+            _reset_registered_package_options_for_tests,
+            package_dependency,
+    )
+
+    monkeypatch.setattr( cuppa_options.SCons.Script, "AddOption", lambda *a, **k: None )
+    help_topics.ensure_cuppa_option_catalog()
+    _reset_registered_package_options_for_tests()
+
+    Moo = location_dependency( "moo" )
+    Moo.add_options( cuppa_options.add_tip_dependency_option )
+    Fmt = package_dependency(
+            "fmtlib_fmt",
+            package_manager="gitlab",
+            registry="https://gitlab.example/api/v4",
+            package="fmt",
+            version="1.0.0",
+    )
+    Fmt.add_options( cuppa_options.add_tip_dependency_option )
+
+    assert "moo" in help_topics.tip_dependency_topic_ids()
+    assert "fmtlib_fmt" in help_topics.tip_dependency_topic_ids()
+    assert "moo" not in help_topics.plugin_topic_ids()
+    assert "fmtlib_fmt" not in help_topics.plugin_topic_ids()
+    assert "quince" in help_topics.plugin_topic_ids()
+
+    plain_plugins = strip_ansi( help_topics.format_topic_help( "plugins" ) )
+    assert "--moo-develop" not in plain_plugins
+    assert "--fmtlib_fmt-gitlab-version" not in plain_plugins
+    assert "--quince-develop" in plain_plugins
+
+    plain_moo = strip_ansi( help_topics.format_topic_help( "moo" ) )
+    assert "--moo-develop" in plain_moo
+    assert help_topics._topic_blurb( "moo" ) == "Location dependency flags"
+    assert help_topics._topic_blurb( "fmtlib_fmt" ) == (
+            "GitLab package dependency flags"
+    )
+
+    help_topics.note_tip_help_context()
+    index = strip_ansi( help_topics.format_topic_index() )
+    assert "project (" in index
+    project_at = index.index( "project (" )
+    assert index.index( "moo (" ) > project_at
+    assert index.index( "fmtlib_fmt (" ) > project_at
+    # Tip deps nest under project, not under plugins.
+    plugins_at = index.index( "plugins (" )
+    assert plugins_at < project_at
+    assert "Location dependency flags" in index
+    assert "GitLab package dependency flags" in index
+    help_topics.reset_help_catalog_state()
+    _reset_registered_package_options_for_tests()
 
 
 def test_project_topic_empty_guidance_and_tip_membership( monkeypatch ):

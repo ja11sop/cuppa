@@ -75,8 +75,9 @@ omitted. The index nests:
   `toolchains`, `cxx-modules`, `cxx-profiles`, `reports`)
   **└** `plugins` — named dependency / profile / method plugin topics
   (`boost`, auto-tagged location/package names such as `quince`, …)
-* `project` — tip flag **count** + blurb (sibling of `all`; details via
-  `cuppa help project`)
+* `project` — tip `cuppa.add_option` **count** + blurb (sibling of `all`);
+  tip-constructed location / package dependency topics nest underneath
+  (for example `baa`, `fmtlib_fmt` — `cuppa help <name>`)
 
 `cuppa help core`, `cuppa help plugins`, and `cuppa help all` dump the matching
 flag unions without needing the tip. Curated SCons flags (for example `-Q`,

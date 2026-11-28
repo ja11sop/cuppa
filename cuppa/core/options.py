@@ -25,7 +25,13 @@ _tip_local_flags: dict[str, bool] = {}
 _option_catalog: dict[str, dict] = {}
 
 # Popped before ``AddOption`` — SCons/optparse does not accept these.
-_CUPPA_OPTION_KWARGS = frozenset( ( "topics", "topic_order", "help_spec" ) )
+_CUPPA_OPTION_KWARGS = frozenset( (
+        "topics",
+        "topic_order",
+        "help_spec",
+        "tip_dependency",
+        "dependency_kind",
+) )
 
 # Matches co-located alias prose so a second registration for the same dest
 # keeps the canonical ``help_spec`` / topics.
@@ -162,6 +168,10 @@ def _register_option( args, kwargs, *, tip_local: bool ) -> None:
     if tip_local and "project" not in topics:
         topics = topics + ( "project", )
     topic_order = cuppa_kwargs.get( "topic_order" )
+    tip_dependency = bool( cuppa_kwargs.get( "tip_dependency" ) )
+    dependency_kind = cuppa_kwargs.get( "dependency_kind" )
+    if dependency_kind is not None:
+        dependency_kind = str( dependency_kind )
     if help_spec is not None:
         # Structured help is the source of truth; flat -h is derived.
         kwargs[ "help" ] = flat_help_from_spec( help_spec )
@@ -192,6 +202,10 @@ def _register_option( args, kwargs, *, tip_local: bool ) -> None:
         if existing:
             if tip_local:
                 existing[ "tip_local" ] = True
+            if tip_dependency:
+                existing[ "tip_dependency" ] = True
+            if dependency_kind:
+                existing[ "dependency_kind" ] = dependency_kind
             if alias_only:
                 # Same dest, extra spelling — keep canonical help_spec / flags;
                 # fold under the primary option (deprecated vs alt by prose).
@@ -240,6 +254,8 @@ def _register_option( args, kwargs, *, tip_local: bool ) -> None:
                     "metavar": kwargs.get( "metavar" ),
                     "action": kwargs.get( "action" ),
                     "tip_local": tip_local,
+                    "tip_dependency": tip_dependency,
+                    "dependency_kind": dependency_kind,
                     "takes_value": takes_value,
                     "choices": tuple( choices ) if choices else None,
                     "default": kwargs.get( "default" ),
@@ -272,9 +288,20 @@ def _register_option( args, kwargs, *, tip_local: bool ) -> None:
 def add_option( *args, **kwargs ):
     """Register a Cuppa-owned CLI option (not dropped from nest argv).
 
-    Cuppa-only kwargs (``topics``, ``topic_order``, ``help_spec``) are stored on
-    the structured-help catalog and never forwarded to SCons ``AddOption``.
+    Cuppa-only kwargs (``topics``, ``topic_order``, ``help_spec``,
+    ``tip_dependency``, ``dependency_kind``) are stored on the structured-help
+    catalog and never forwarded to SCons ``AddOption``.
     """
+    _register_option( args, kwargs, tip_local=False )
+
+
+def add_tip_dependency_option( *args, **kwargs ):
+    """Register a tip-constructed location/package dependency option.
+
+    Same as :func:`add_option`, but marks the catalog record so the topic
+    index nests the dependency name under ``project`` (not ``plugins``).
+    """
+    kwargs[ "tip_dependency" ] = True
     _register_option( args, kwargs, tip_local=False )
 
 

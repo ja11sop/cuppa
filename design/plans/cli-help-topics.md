@@ -360,5 +360,6 @@ remain for weaker adjacency.
 | Bare `cuppa help` index loads SConstruct; omit `project` if no tip context | **Done** |
 | Dig-in footer on index (`cuppa help {TOPIC\|FLAG}`) | **Done** |
 | Discoverability: `--info` + SCons `-h` trailer → `cuppa help` | **Done** |
+| Tip location/package topics nest under `project` (name = dep id) | **Done** |
 | Antora topic id alignment | Partial — `cli-reference.adoc` + `dependencies-and-develop.adoc` |
 | Pager / fuzzy match | Todo |

@@ -68,7 +68,10 @@ _TOPIC_BLURBS = {
                 "Named dependency / profile / method plugin topics "
                 "(excludes tip project options)"
         ),
-        "project": "Tip cuppa.add_option flags for this project",
+        "project": (
+                "Tip cuppa.add_option flags; nested topics are tip-constructed "
+                "location / package dependencies"
+        ),
         "all": (
                 "Every non-tip catalog flag (core and plugins; excludes tip "
                 "project options)"
@@ -410,22 +413,31 @@ def _is_core_record( record: dict ) -> bool:
     return any( name in _CORE_FAMILY_TOPICS for name in topics )
 
 
-def _discovered_plugin_topics() -> tuple[str, ...]:
-    """Topic ids on catalog records that are not static Cuppa/macro names.
-
-    Location / package / profile factories auto-tag with their name; those
-    join ``boost`` under macro ``plugins``.
-    """
+def _discovered_named_topics( *, tip_dependency: bool ) -> tuple[str, ...]:
+    """Dependency-named topics from the catalog (plugins or tip-constructed)."""
     catalog = cuppa_options.option_catalog()
     static = set( _TOPIC_ORDER )
     found = set()
     for record in catalog.values():
         if record.get( "tip_local" ):
             continue
+        if bool( record.get( "tip_dependency" ) ) != tip_dependency:
+            continue
         for name in record.get( "topics" ) or ():
             if name and name not in static:
                 found.add( name )
     return tuple( sorted( found ) )
+
+
+def _discovered_plugin_topics() -> tuple[str, ...]:
+    """Bundled / early location-package topics (not tip-constructed)."""
+    return _discovered_named_topics( tip_dependency=False )
+
+
+def tip_dependency_topic_ids() -> tuple[str, ...]:
+    """Tip-constructed location/package topic ids (nest under ``project``)."""
+    ensure_cuppa_option_catalog()
+    return _discovered_named_topics( tip_dependency=True )
 
 
 def plugin_topic_ids() -> tuple[str, ...]:
@@ -438,6 +450,8 @@ def _is_plugins_record( record: dict ) -> bool:
     """Flags owned by named plugin topics (union dump for ``plugins``)."""
     if record.get( "tip_local" ):
         return False
+    if record.get( "tip_dependency" ):
+        return False
     if _is_core_record( record ):
         return False
     plugin_names = set( plugin_topic_ids() )
@@ -446,14 +460,39 @@ def _is_plugins_record( record: dict ) -> bool:
 
 
 def effective_topic_order() -> tuple[str, ...]:
-    """Flat addressable topics: core families, plugins, then macros."""
+    """Flat addressable topics: core families, plugins, tip deps, macros."""
     ensure_cuppa_option_catalog()
-    return _CORE_FAMILY_ORDER + plugin_topic_ids() + _MACRO_TOPICS
+    return (
+            _CORE_FAMILY_ORDER
+            + plugin_topic_ids()
+            + tip_dependency_topic_ids()
+            + _MACRO_TOPICS
+    )
+
+
+def _dependency_kind_for_topic( topic: str ) -> str | None:
+    catalog = cuppa_options.option_catalog()
+    for record in catalog.values():
+        if topic not in ( record.get( "topics" ) or () ):
+            continue
+        kind = record.get( "dependency_kind" )
+        if kind:
+            return str( kind )
+    return None
 
 
 def _topic_blurb( topic: str ) -> str:
     if topic in _TOPIC_BLURBS:
         return _TOPIC_BLURBS[ topic ]
+    kind = _dependency_kind_for_topic( topic )
+    if kind == "location":
+        return "Location dependency flags"
+    if kind == "gitlab-package":
+        return "GitLab package dependency flags"
+    if kind == "package":
+        return "Package dependency flags"
+    if topic in tip_dependency_topic_ids():
+        return "Tip dependency flags"
     return "{} plugin flags".format( topic )
 
 
@@ -1046,29 +1085,33 @@ def _append_index_topic(
             lines.append( as_subdued( carried + stub ) )
 
 
-def _index_displayed_topic_count( include_project: bool ) -> int:
-    """Macros + core families + plugin topics (+ project when tip context)."""
+def _index_displayed_topic_count(
+        include_project: bool,
+        tip_dep_topics: tuple[str, ...],
+) -> int:
+    """Macros + core families + plugin topics (+ project and tip deps)."""
     count = (
             len( _CORE_FAMILY_ORDER )
             + len( plugin_topic_ids() )
             + 3  # all, core, plugins
     )
     if include_project:
-        count += 1
+        count += 1 + len( tip_dep_topics )
     return count
 
 
 def format_topic_index_lines( width: int = 78 ) -> list[str]:
     """Nested topic index: ``all`` → ``core`` / ``plugins``, then ``project``.
 
-    ``project`` appears only after tip SConstruct load (honest flag count).
-    Early catalog / outside a project omits the node rather than showing
-    a misleading ``project (0)``.
+    ``project`` appears only after tip SConstruct load (honest tip
+    ``cuppa.add_option`` count). Tip-constructed location/package topics nest
+    under ``project``. Early catalog / outside a project omits the node.
     """
     ensure_cuppa_option_catalog()
     tee, elbow, pipe, gap = storage.glyphs()
     stub = pipe.rstrip()
     plugin_ids = plugin_topic_ids()
+    tip_dep_ids = tip_dependency_topic_ids()
     core_children = list( _CORE_FAMILY_ORDER )
     plugin_children = list( plugin_ids )
     all_children = [
@@ -1078,13 +1121,19 @@ def format_topic_index_lines( width: int = 78 ) -> list[str]:
     include_project = tip_help_context_available()
     root_children = [ ( "all", all_children ) ]
     if include_project:
-        root_children.append( "project" )
+        tip_dep_children = list( tip_dep_ids )
+        root_children.append( ( "project", tip_dep_children ) )
     lines = [
             "",
             _help_title(
                     "{} topics".format(
                             as_emphasised(
-                                    str( _index_displayed_topic_count( include_project ) )
+                                    str(
+                                            _index_displayed_topic_count(
+                                                    include_project,
+                                                    tip_dep_ids,
+                                            )
+                                    )
                             )
                     )
             ),

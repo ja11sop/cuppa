@@ -201,8 +201,11 @@ class Construct(object):
         cuppa.modules.registration.add_options( self.methods_key )
 
         # Route through Cuppa's add_option so topics=/help_spec never reach
-        # SCons AddOption (invalid keyword arguments).
+        # SCons AddOption (invalid keyword arguments). Tip-declared location /
+        # package factories use add_tip_dependency_option so their topics nest
+        # under ``project`` rather than ``plugins``.
         add_option = cuppa.core.options.add_option
+        tip_dep_add_option = cuppa.core.options.add_tip_dependency_option
 
         for method_plugin in iter_entry_points( group='cuppa.method.plugins', name=None ):
             try:
@@ -222,11 +225,11 @@ class Construct(object):
 
         if dependencies:
             for dependency in dependencies:
-                dependency.add_options( add_option )
+                dependency.add_options( tip_dep_add_option )
 
         for dependency_plugin in iter_entry_points( group='cuppa.dependency.plugins', name=None ):
             try:
-                dependency_plugin.load().add_options( add_option )
+                dependency_plugin.load().add_options( tip_dep_add_option )
             except AttributeError:
                 pass
 

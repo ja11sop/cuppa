@@ -46,6 +46,11 @@ class base(object):
         if option_name in _registered_package_option_names:
             return
 
+        package_kind = (
+                "gitlab-package"
+                if cls._package_manager == "gitlab"
+                else "package"
+        )
         add_option(
                 '--' + option_name,
                 dest=option_name,
@@ -54,6 +59,7 @@ class base(object):
                 action='store',
                 topics=( cls._name, ),
                 topic_order=5,
+                dependency_kind=package_kind,
                 help=cls._name + ' package manager to use',
         )
 
