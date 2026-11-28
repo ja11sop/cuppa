@@ -51,11 +51,12 @@ _TOPIC_BLURBS = {
         "dependencies": (
                 "List, reclaim, and refresh dependency extracts and downloads"
         ),
+        "boost": "Built-in Boost source / Boost.Build dependency flags",
 }
 
 _TOPIC_ORDER = (
         "build", "scons", "configure", "storage", "develop", "output",
-        "dependencies",
+        "dependencies", "boost",
 )
 
 # Effective / usual value shown as ``(current …)`` on the flag line. Prefer this
@@ -116,8 +117,9 @@ def ensure_cuppa_option_catalog() -> None:
 
     Uses real ``AddOption`` when SCons allows it (works outside a project).
     Configure flags register at import; base/storage/output via
-    ``add_base_options``; variants via module registration; curated SCons
-    flags via catalog-only ``scons_help``.
+    ``add_base_options``; variants via module registration; built-in Boost
+    via ``Boost.add_options``; curated SCons flags via catalog-only
+    ``scons_help``.
     """
     global _catalog_loaded
     if _catalog_loaded and cuppa_options.option_catalog():
@@ -129,6 +131,12 @@ def ensure_cuppa_option_catalog() -> None:
     cuppa.configure.add_configure_options()
     base_options.add_base_options()
     cuppa.modules.registration.add_options( "variants" )
+    # Built-in dependency families that own a help topic. Prefer a direct
+    # ``add_options`` call over ``registration.add_options("dependencies")``
+    # so nested packages under ``cuppa.dependencies`` (e.g. ``boost/``) are
+    # not walked as option modules during early ``--help-topic=``.
+    from cuppa.dependencies.build_with_boost import Boost
+    Boost.add_options( cuppa_options.add_option )
     scons_help.register_scons_help_options()
     _catalog_loaded = True
 

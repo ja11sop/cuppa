@@ -80,9 +80,11 @@ def test_topic_index_lists_bootstrap_topics():
     assert "develop" in text
     assert "output" in text
     assert "dependencies" in text
+    assert "boost" in text
     assert "--help-topic=" in text
     assert "develop (" in text
     assert "dependencies (" in text
+    assert "boost (" in text
 
 
 def test_develop_topic_requires_refused_and_current():
@@ -162,6 +164,33 @@ def test_storage_topic_comes_from_colocated_help_spec():
     plain = strip_ansi( help_topics.format_topic_help( "storage" ) )
     assert "requires: -c/--clean" in plain
     assert "--list-format={text|verbose|json}" in plain
+
+
+def test_boost_topic_comes_from_colocated_help_spec():
+    help_topics.reset_help_catalog_state()
+    help_topics.ensure_cuppa_option_catalog()
+    from cuppa.core import options as cuppa_options
+    catalog = cuppa_options.option_catalog()
+    latest = catalog[ "boost-latest" ]
+    assert "boost" in latest[ "topics" ]
+    assert latest[ "help_spec" ][ "related" ]
+    version = catalog[ "boost-version" ]
+    assert version[ "metavar" ] == "VERSION"
+    alias = catalog[ "boost-patch-boost-test" ]
+    assert "Deprecated alias for --boost-patched" in alias[ "help_spec" ][ "prose" ]
+    plain = strip_ansi( help_topics.format_topic_help( "boost" ) )
+    assert "--boost-latest" in plain
+    assert "--boost-version=VERSION" in plain
+    assert "--boost-home=PATH" in plain
+    assert "--boost-location=PATH" in plain
+    assert "--boost-build-always" in plain
+    assert "--boost-verbose-build" in plain
+    assert "--boost-verbose-config" in plain
+    assert "--boost-patched" in plain
+    assert "Deprecated alias --boost-patch-boost-test" in plain
+    assert "example: --boost-version=1.86.0" in plain
+    index = strip_ansi( help_topics.format_topic_index() )
+    assert "boost (" in index
 
 
 def test_dependencies_topic_comes_from_colocated_help_spec():

@@ -18,14 +18,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ``If not specified`` leaves only when a value tracks another setting, and
   folded deprecated / alt-spelling aliases. Structured topics: ``build``,
   ``scons``, ``configure``, ``storage``, ``develop``, ``output``,
-  ``dependencies``. Cuppa flags use co-located ``topics=`` / ``help_spec`` on
-  ``add_option`` (flat SCons ``help=`` derived from the same dict). Curated
-  SCons built-ins are catalog-only (``scons_help``) under ``scons``, with
-  ``-Q`` / ``-s`` also in ``output`` and ``-c`` / ``-n`` / ``-j`` also in
-  ``build``. Flag lines with both forms show ``-s/--silent`` (short first).
-  ``--list-format`` appears in ``storage``, ``develop``, and ``dependencies``.
-  Bare ``cuppa --help`` / ``-h`` still use SCons' flat dump after ``-D``. Plan:
-  ``design/plans/cli-help-topics.md``.
+  ``dependencies``, ``boost``. Cuppa flags use co-located ``topics=`` /
+  ``help_spec`` on ``add_option`` (flat SCons ``help=`` derived from the same
+  dict). Curated SCons built-ins are catalog-only (``scons_help``) under
+  ``scons``, with ``-Q`` / ``-s`` also in ``output`` and ``-c`` / ``-n`` /
+  ``-j`` also in ``build``. Flag lines with both forms show ``-s/--silent``
+  (short first). ``--list-format`` appears in ``storage``, ``develop``, and
+  ``dependencies``. Built-in ``--boost-*`` flags prove dependency-scoped
+  topic tagging. Bare ``cuppa --help`` / ``-h`` still use SCons' flat dump
+  after ``-D``. Plan: ``design/plans/cli-help-topics.md``.
 
 - ``StagePackageLibraries`` / ``CollectPackageLibraries`` copy Cuppa package
   shared libraries next to tip programs (sibling ``lib/``; Windows: beside the
