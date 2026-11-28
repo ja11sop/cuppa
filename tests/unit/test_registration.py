@@ -35,6 +35,31 @@ def test_get_module_list_finds_modules_skips_underscore(tmp_path):
     assert "synth_pkg.a" in qualified
 
 
+def test_try_load_module_sets_pathname_for_cached_module():
+    """Already-imported packages must still expose ``__file__`` for child walks."""
+    import cuppa.dependencies as deps
+
+    module, pathname = registration.try_load_module(
+            "cuppa", "dependencies", registration.__package( "cuppa" )
+    )
+    assert module is deps
+    assert pathname
+    assert pathname.endswith( "dependencies/__init__.py" ) or pathname.endswith(
+            "dependencies\\__init__.py"
+    )
+
+
+def test_dependencies_add_options_registers_boost_without_recursion():
+    from cuppa.core import options as cuppa_options
+
+    cuppa_options.reset_option_catalog()
+    registration.add_options( "dependencies" )
+    catalog = cuppa_options.option_catalog()
+    assert "boost-latest" in catalog
+    assert "boost" in catalog[ "boost-latest" ][ "topics" ]
+    cuppa_options.reset_option_catalog()
+
+
 def test_try_load_module_invokes_add_options(tmp_path):
     pkg = tmp_path / "opt_pkg"
     pkg.mkdir()

@@ -99,6 +99,9 @@ def try_load_module( package, name, path ):
         try:
             qualified_name = package and package + "." + name or name
             module = sys.modules[ qualified_name ]
+            # Already imported — still need ``__file__`` so callers can walk
+            # sibling modules under the package directory (``__all__`` children).
+            pathname = getattr( module, "__file__", None )
         except KeyError:
             spec = importlib.machinery.PathFinder.find_spec( name, path and [ path ] or None )
             if spec is not None:
@@ -153,43 +156,59 @@ def __call_classmethod_for_classes_in_module( package, name, path, method, *args
     module, pathname = try_load_module( package, name, path )
     if module:
         from os.path import dirname
-        # Packages like ``cuppa.variants`` expose children via ``__all__`` /
-        # ``get_module_list`` without importing them as attributes. Walk those
-        # names explicitly so ``add_options`` still finds ``Dbg`` etc.
+        # Packages like ``cuppa.variants`` / ``cuppa.dependencies`` expose
+        # children via ``__all__`` / ``get_module_list`` without importing them
+        # as attributes. Prefer that list so nested packages (e.g.
+        # ``cuppa.dependencies.boost``) are not walked as option modules —
+        # leaf modules often import them, which previously caused recursion.
         parent_package = package + "." + name if package else name
         child_path = dirname( pathname ) if pathname else path
-        for child_name in getattr( module, "__all__", () ) or ():
-            if not isinstance( child_name, str ) or child_name.startswith( "_" ):
-                continue
-            __call_classmethod_for_classes_in_module(
-                    parent_package, child_name, child_path, method, *args, **kwargs
-            )
 
         for member_name in dir( module ):
-
             member = getattr( module, member_name )
+            if not inspect.isclass( member ):
+                continue
+            try:
+                function = getattr( member, method )
+                if callable( function ):
+                    try:
+                        function( *args, **kwargs )
+                    except Exception as error:
+                        if logger.isEnabledFor( logging.EXCEPTION ):
+                            logger.error( "[{}] in [{}] failed with error [{}]".format( as_info(str(method)), as_notice(str(member)), as_info(str(error)) ) )
+                            traceback.print_exc()
+                        raise error
+            except AttributeError:
+                pass
 
-            if inspect.ismodule( member ):
-                # Ignore unrelated imports (e.g. ``import cuppa.modules``).
-                member_file = getattr( member, "__file__", "" ) or ""
-                if child_path and member_file and child_path not in member_file:
-                    continue
+        declared = [
+                child_name for child_name in ( getattr( module, "__all__", () ) or () )
+                if isinstance( child_name, str ) and not child_name.startswith( "_" )
+        ]
+        if declared:
+            for child_name in declared:
                 __call_classmethod_for_classes_in_module(
-                        parent_package, member_name, pathname, method, *args, **kwargs
+                        parent_package, child_name, child_path, method, *args, **kwargs
                 )
+            return
 
-            elif inspect.isclass( member ):
-                try:
-                    function = getattr( member, method )
-                    if callable( function ):
-                        try:
-                            function( *args, **kwargs )
-                        except Exception as error:
-                            if logger.isEnabledFor( logging.EXCEPTION ):
-                                logger.error( "[{}] in [{}] failed with error [{}]".format( as_info(str(method)), as_notice(str(member)), as_info(str(error)) ) )
-                                traceback.print_exc()
-                            raise error
-                except AttributeError:
-                    pass
+        # No ``__all__``: only walk direct submodule attributes that live under
+        # this package path (ignore unrelated imports).
+        if not getattr( module, "__path__", None ):
+            return
+        for member_name in dir( module ):
+            member = getattr( module, member_name )
+            if not inspect.ismodule( member ):
+                continue
+            member_file = getattr( member, "__file__", "" ) or ""
+            if child_path and member_file and child_path not in member_file:
+                continue
+            member_package = getattr( member, "__package__", "" ) or ""
+            if member_package != parent_package:
+                # Nested packages (``parent.child.grandchild``) stay out.
+                continue
+            __call_classmethod_for_classes_in_module(
+                    parent_package, member_name, child_path, method, *args, **kwargs
+            )
 
 #-------------------------------------------------------------------------------
