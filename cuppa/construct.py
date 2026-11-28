@@ -1456,10 +1456,45 @@ class Construct(object):
             ) )
 
 
+def register_tip_dependency_options_for_help( **kwargs ):
+    """Register tip ``dependencies=`` / plugin CLI options for structured help.
+
+    ``cuppa.run`` exits for the topic index / ``project`` before
+    :class:`Construct` runs, so tip location/package factories would otherwise
+    never call ``add_options``. Mirror the Construct registration path lightly
+    (no configure, no build).
+    """
+    from cuppa.core.run_list_names import coalesce_aliased_run_list
+
+    tip_dep_add_option = cuppa.core.options.add_tip_dependency_option
+    dependencies = coalesce_aliased_run_list(
+            kwargs.get( "import_dependencies" ),
+            kwargs.get( "dependencies" ),
+            "import_dependencies",
+            "dependencies",
+    )
+    if dependencies:
+        for dependency in dependencies:
+            try:
+                dependency.add_options( tip_dep_add_option )
+            except AttributeError:
+                pass
+
+    for dependency_plugin in iter_entry_points(
+            group="cuppa.dependency.plugins", name=None
+    ):
+        try:
+            dependency_plugin.load().add_options( tip_dep_add_option )
+        except AttributeError:
+            pass
+
+
 def run( *args, **kwargs ):
     # Tip ``cuppa.add_option`` calls in the SConstruct above have already run.
     # Structured help that needs those flags (bare ``cuppa help`` index /
-    # ``--help-topic=project``) exits here before Construct starts a build.
+    # ``--help-topic=project``) exits here before Construct starts a build —
+    # but tip ``dependencies=`` options are registered inside Construct, so
+    # register them here first for an honest index nest under ``project``.
     import sys
     from cuppa.core import help_topics
     request = help_topics.parse_help_argv( sys.argv[1:] )
@@ -1468,6 +1503,7 @@ def run( *args, **kwargs ):
             and help_topics.help_needs_sconstruct( request[0], request[1] )
     ):
         help_topics.ensure_cuppa_option_catalog()
+        register_tip_dependency_options_for_help( **kwargs )
         help_topics.note_tip_help_context()
         raise SystemExit(
                 help_topics.render_help_request( request[0], request[1] )

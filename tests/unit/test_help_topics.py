@@ -356,6 +356,75 @@ def test_tip_dependency_topics_nest_under_project( monkeypatch ):
     _reset_registered_package_options_for_tests()
 
 
+def test_run_registers_tip_deps_before_help_exit( monkeypatch ):
+    """Index help must see dependencies= factories (Construct never starts)."""
+    from cuppa import construct
+    from cuppa.core import options as cuppa_options
+    from cuppa.build_with_location import location_dependency
+    from cuppa.build_with_package import (
+            _reset_registered_package_options_for_tests,
+            package_dependency,
+    )
+
+    help_topics.reset_help_catalog_state()
+    cuppa_options.reset_tip_local_options()
+    _reset_registered_package_options_for_tests()
+    monkeypatch.setattr( cuppa_options.SCons.Script, "AddOption", lambda *a, **k: None )
+
+    Moo = location_dependency( "moo" )
+    Fmt = package_dependency(
+            "fmtlib_fmt",
+            package_manager="gitlab",
+            registry="https://gitlab.example/api/v4",
+            package="fmt",
+            version="1.0.0",
+    )
+
+    help_topics.ensure_cuppa_option_catalog()
+    construct.register_tip_dependency_options_for_help(
+            dependencies=( Moo, Fmt ),
+    )
+    help_topics.note_tip_help_context()
+    assert "moo" in help_topics.tip_dependency_topic_ids()
+    assert "fmtlib_fmt" in help_topics.tip_dependency_topic_ids()
+    index = strip_ansi( help_topics.format_topic_index() )
+    assert "moo (" in index
+    assert "fmtlib_fmt (" in index
+    assert index.index( "project (" ) < index.index( "moo (" )
+
+    # Full run() path: register then exit before Construct.
+    help_topics.reset_help_catalog_state()
+    cuppa_options.reset_tip_local_options()
+    _reset_registered_package_options_for_tests()
+    monkeypatch.setattr( cuppa_options.SCons.Script, "AddOption", lambda *a, **k: None )
+    import sys
+    monkeypatch.setattr( sys, "argv", [ "cuppa", "--help-topic=" ] )
+    monkeypatch.setattr(
+            help_topics,
+            "help_needs_sconstruct",
+            lambda kind, payload: kind == "index",
+    )
+    captured = {}
+
+    def fake_render( kind, payload, out=None, width=78 ):
+        captured[ "kind" ] = kind
+        captured[ "topics" ] = help_topics.tip_dependency_topic_ids()
+        return 0
+
+    monkeypatch.setattr( help_topics, "render_help_request", fake_render )
+    with pytest.raises( SystemExit ) as caught:
+        construct.run(
+                "sconstruct",
+                dependencies=( Moo, Fmt ),
+        )
+    assert caught.value.code == 0
+    assert captured[ "kind" ] == "index"
+    assert "moo" in captured[ "topics" ]
+    assert "fmtlib_fmt" in captured[ "topics" ]
+    help_topics.reset_help_catalog_state()
+    _reset_registered_package_options_for_tests()
+
+
 def test_project_topic_empty_guidance_and_tip_membership( monkeypatch ):
     help_topics.reset_help_catalog_state()
     empty = strip_ansi( help_topics.format_topic_help( "project" ) )
