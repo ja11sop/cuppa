@@ -68,9 +68,7 @@ _TOPIC_BLURBS = {
                 "Named dependency / profile / method plugin topics "
                 "(excludes tip project options)"
         ),
-        "project": (
-                "Tip cuppa.add_option flags for this project (after SConstruct load)"
-        ),
+        "project": "Tip cuppa.add_option flags for this project",
         "all": (
                 "Every non-tip catalog flag (core and plugins; excludes tip "
                 "project options)"
@@ -155,6 +153,8 @@ def topic_ids() -> tuple[str, ...]:
 
 
 _catalog_loaded = False
+# Set when structured help ran through the tip SConstruct (construct.run exit).
+_tip_help_context = False
 
 
 def ensure_cuppa_option_catalog() -> None:
@@ -203,10 +203,39 @@ def ensure_cuppa_option_catalog() -> None:
 
 
 def reset_help_catalog_state() -> None:
-    """Tests: clear catalog load latch and option catalog."""
-    global _catalog_loaded
+    """Tests: clear catalog load latch, tip context, and option catalog."""
+    global _catalog_loaded, _tip_help_context
     _catalog_loaded = False
+    _tip_help_context = False
     cuppa_options.reset_option_catalog()
+
+
+def note_tip_help_context() -> None:
+    """Record that tip ``cuppa.add_option`` registrations may be present.
+
+    Called from ``construct.run`` before rendering help that fell through
+    with ``-D``. The topic index only shows ``project`` in this context.
+    """
+    global _tip_help_context
+    _tip_help_context = True
+
+
+def tip_help_context_available() -> bool:
+    return _tip_help_context
+
+
+def sconstruct_reachable( start: str | None = None ) -> bool:
+    """True when an SConstruct exists at or above ``start`` (default cwd)."""
+    import os
+    here = os.path.abspath( start or os.getcwd() )
+    while True:
+        for name in ( "SConstruct", "sconstruct", "Sconstruct" ):
+            if os.path.isfile( os.path.join( here, name ) ):
+                return True
+        parent = os.path.dirname( here )
+        if parent == here:
+            return False
+        here = parent
 
 
 def _primary_flag( record: dict ) -> str:
@@ -1017,10 +1046,26 @@ def _append_index_topic(
             lines.append( as_subdued( carried + stub ) )
 
 
+def _index_displayed_topic_count( include_project: bool ) -> int:
+    """Macros + core families + plugin topics (+ project when tip context)."""
+    count = (
+            len( _CORE_FAMILY_ORDER )
+            + len( plugin_topic_ids() )
+            + 3  # all, core, plugins
+    )
+    if include_project:
+        count += 1
+    return count
+
+
 def format_topic_index_lines( width: int = 78 ) -> list[str]:
-    """Nested topic index: ``all`` → ``core`` / ``plugins``, then ``project``."""
+    """Nested topic index: ``all`` → ``core`` / ``plugins``, then ``project``.
+
+    ``project`` appears only after tip SConstruct load (honest flag count).
+    Early catalog / outside a project omits the node rather than showing
+    a misleading ``project (0)``.
+    """
     ensure_cuppa_option_catalog()
-    order = effective_topic_order()
     tee, elbow, pipe, gap = storage.glyphs()
     stub = pipe.rstrip()
     plugin_ids = plugin_topic_ids()
@@ -1030,14 +1075,18 @@ def format_topic_index_lines( width: int = 78 ) -> list[str]:
             ( "core", core_children ),
             ( "plugins", plugin_children ),
     ]
-    root_children = [
-            ( "all", all_children ),
-            "project",
-    ]
+    include_project = tip_help_context_available()
+    root_children = [ ( "all", all_children ) ]
+    if include_project:
+        root_children.append( "project" )
     lines = [
             "",
             _help_title(
-                    "{} topics".format( as_emphasised( str( len( order ) ) ) )
+                    "{} topics".format(
+                            as_emphasised(
+                                    str( _index_displayed_topic_count( include_project ) )
+                            )
+                    )
             ),
             as_subdued( stub ),
     ]
@@ -1209,12 +1258,16 @@ def parse_help_argv( argv ):
 
 
 def help_needs_sconstruct( kind, payload ) -> bool:
-    """True when tip/project flags must be registered before rendering.
+    """True when tip registrations must run before rendering.
 
-    ``project`` only sees ``cuppa.add_option`` after the SConstruct evaluates.
-    ``core`` / ``plugins`` / ``all`` use the early Cuppa catalog and
-    **exclude** tip flags.
+    The bare topic **index** and ``project`` need the SConstruct so tip
+    ``cuppa.add_option`` (and tip-constructed package topics) are visible.
+    ``core`` / ``plugins`` / ``all`` dumps stay on the early Cuppa catalog
+    and exclude tip flags. Index fallthrough only when an SConstruct is
+    reachable; otherwise the early index omits the ``project`` node.
     """
+    if kind == "index":
+        return sconstruct_reachable()
     return kind == "topic" and payload == "project"
 
 

@@ -316,9 +316,10 @@ def main():
     help_request = parse_help_argv( args )
     if help_request is not None:
         kind, payload = help_request
-        # ``project`` needs tip cuppa.add_option registrations from the
-        # SConstruct — fall through into SCons with -D; construct.run exits
-        # after rendering once those flags exist.
+        # Index and ``project`` need tip cuppa.add_option registrations from
+        # the SConstruct — fall through into SCons with -D; construct.run
+        # exits after rendering once those flags exist. Index only falls
+        # through when an SConstruct is reachable.
         if help_needs_sconstruct( kind, payload ):
             args = argv_for_sconstruct_help( args, help_request )
             sys.argv = [ sys.argv[0] ] + args

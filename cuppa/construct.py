@@ -1451,8 +1451,8 @@ class Construct(object):
 
 def run( *args, **kwargs ):
     # Tip ``cuppa.add_option`` calls in the SConstruct above have already run.
-    # Structured help that needs those flags (``--help-topic=project``) exits
-    # here before Construct starts a build.
+    # Structured help that needs those flags (bare ``cuppa help`` index /
+    # ``--help-topic=project``) exits here before Construct starts a build.
     import sys
     from cuppa.core import help_topics
     request = help_topics.parse_help_argv( sys.argv[1:] )
@@ -1461,6 +1461,7 @@ def run( *args, **kwargs ):
             and help_topics.help_needs_sconstruct( request[0], request[1] )
     ):
         help_topics.ensure_cuppa_option_catalog()
+        help_topics.note_tip_help_context()
         raise SystemExit(
                 help_topics.render_help_request( request[0], request[1] )
         )

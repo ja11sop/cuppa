@@ -72,6 +72,8 @@ def test_render_unknown_option_exits_2():
 
 
 def test_topic_index_lists_bootstrap_topics():
+    # Early catalog (no tip context): project node omitted.
+    help_topics.reset_help_catalog_state()
     text = strip_ansi( help_topics.format_topic_index() )
     assert "build" in text
     assert "scons" in text
@@ -89,8 +91,8 @@ def test_topic_index_lists_bootstrap_topics():
     assert "reports" in text
     assert "core" in text
     assert "plugins" in text
-    assert "project" in text
     assert "all" in text
+    assert "project (" not in text
     assert "--help-topic=" in text
     assert "develop (" in text
     assert "dependencies (" in text
@@ -103,16 +105,20 @@ def test_topic_index_lists_bootstrap_topics():
     assert "reports (" in text
     assert "core (" in text
     assert "plugins (" in text
-    assert "project (" in text
     assert "all (" in text
-    # Nested macros: all → core / plugins, then project.
+    # Nested macros: all → core / plugins (project only after tip load).
     all_at = text.index( "all (" )
     core_at = text.index( "core (" )
     plugins_at = text.index( "plugins (" )
-    project_at = text.index( "project (" )
-    assert all_at < core_at < plugins_at < project_at
+    assert all_at < core_at < plugins_at
     assert text.index( "build (" ) > core_at
     assert text.index( "boost (" ) > plugins_at
+
+    help_topics.note_tip_help_context()
+    with_project = strip_ansi( help_topics.format_topic_index() )
+    assert "project (" in with_project
+    assert with_project.index( "plugins (" ) < with_project.index( "project (" )
+    help_topics.reset_help_catalog_state()
 
 
 def test_all_topic_excludes_tip_project_flags( monkeypatch ):
@@ -216,13 +222,18 @@ def test_plugins_topic_unions_plugin_flags( monkeypatch ):
     help_topics.reset_help_catalog_state()
 
 
-def test_help_needs_sconstruct_and_argv_rewrite():
+def test_help_needs_sconstruct_and_argv_rewrite( tmp_path, monkeypatch ):
     assert help_topics.help_needs_sconstruct( "topic", "project" )
     assert not help_topics.help_needs_sconstruct( "topic", "build" )
     assert not help_topics.help_needs_sconstruct( "topic", "core" )
     assert not help_topics.help_needs_sconstruct( "topic", "plugins" )
     assert not help_topics.help_needs_sconstruct( "topic", "all" )
+    monkeypatch.chdir( tmp_path )
+    assert not help_topics.sconstruct_reachable()
     assert not help_topics.help_needs_sconstruct( "index", None )
+    ( tmp_path / "sconstruct" ).write_text( "", encoding="utf-8" )
+    assert help_topics.sconstruct_reachable()
+    assert help_topics.help_needs_sconstruct( "index", None )
     rewritten = help_topics.argv_for_sconstruct_help(
             [ "help", "project" ],
             ( "topic", "project" ),
@@ -238,6 +249,35 @@ def test_help_needs_sconstruct_and_argv_rewrite():
     assert "-D" in rewritten_flag
     assert "--help-topic=project" in rewritten_flag
     assert "--dbg" in rewritten_flag
+    rewritten_index = help_topics.argv_for_sconstruct_help(
+            [ "help" ],
+            ( "index", None ),
+    )
+    assert rewritten_index[0] == "-D"
+    assert "--help-topic=" in rewritten_index
+    assert "help" not in rewritten_index
+
+
+def test_index_shows_project_count_after_tip_context( monkeypatch ):
+    help_topics.reset_help_catalog_state()
+    from cuppa.core import options as cuppa_options
+    cuppa_options.reset_tip_local_options()
+    monkeypatch.setattr( cuppa_options.SCons.Script, "AddOption", lambda *a, **k: None )
+    help_topics.ensure_cuppa_option_catalog()
+    early = strip_ansi( help_topics.format_topic_index() )
+    assert "project (" not in early
+    cuppa_options.add_tip_option(
+            "--acme-index-probe",
+            dest="acme_index_probe",
+            action="store_true",
+            help="Tip flag for index count.",
+    )
+    help_topics.note_tip_help_context()
+    text = strip_ansi( help_topics.format_topic_index() )
+    assert "project (1)" in text
+    assert text.index( "all (" ) < text.index( "project (1)" )
+    cuppa_options.reset_tip_local_options()
+    help_topics.reset_help_catalog_state()
 
 
 def test_project_topic_empty_guidance_and_tip_membership( monkeypatch ):

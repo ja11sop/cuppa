@@ -356,5 +356,6 @@ remain for weaker adjacency.
 | Topic `core` (excludes Boost / Quince / tip; early catalog) | **Done** |
 | Dependency auto-topic (location / package name → topic; index discovers) | **Done** — `build_with_location` + GitLab package factory `topics=(name,)` |
 | Nested index + topic `plugins` (`all` → `core` / `plugins`, `project`) | **Done** |
+| Bare `cuppa help` index loads SConstruct; omit `project` if no tip context | **Done** |
 | Antora topic id alignment | Partial — `cli-reference.adoc` + `dependencies-and-develop.adoc` |
 | Pager / fuzzy match | Todo |
