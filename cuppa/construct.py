@@ -1505,6 +1505,9 @@ def run( *args, **kwargs ):
         help_topics.ensure_cuppa_option_catalog()
         register_tip_dependency_options_for_help( **kwargs )
         help_topics.note_tip_help_context()
+        # Re-parse after tip deps register: ``cuppa help fmtlib_fmt`` starts as
+        # an unknown bare-word "option", then becomes a known tip topic.
+        request = help_topics.parse_help_argv( sys.argv[1:] ) or request
         raise SystemExit(
                 help_topics.render_help_request( request[0], request[1] )
         )

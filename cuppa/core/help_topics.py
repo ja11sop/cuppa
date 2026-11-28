@@ -1366,13 +1366,23 @@ def help_needs_sconstruct( kind, payload ) -> bool:
 
     The bare topic **index** and ``project`` need the SConstruct so tip
     ``cuppa.add_option`` (and tip-constructed package topics) are visible.
-    ``core`` / ``plugins`` / ``all`` dumps stay on the early Cuppa catalog
-    and exclude tip flags. Index fallthrough only when an SConstruct is
-    reachable; otherwise the early index omits the ``project`` node.
+    A bare word that was not an early-known topic (parsed as ``option``,
+    e.g. ``cuppa help fmtlib_fmt``) may be a tip dependency topic — load
+    the SConstruct, register tip deps, then re-resolve. ``core`` /
+    ``plugins`` / ``all`` dumps stay on the early Cuppa catalog.
     """
     if kind == "index":
         return sconstruct_reachable()
-    return kind == "topic" and payload == "project"
+    if kind == "topic" and payload == "project":
+        return True
+    if (
+            kind == "option"
+            and payload
+            and not str( payload ).startswith( "-" )
+            and sconstruct_reachable()
+    ):
+        return True
+    return False
 
 
 def argv_for_sconstruct_help( argv, request ) -> list:

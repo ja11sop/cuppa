@@ -250,9 +250,13 @@ def test_help_needs_sconstruct_and_argv_rewrite( tmp_path, monkeypatch ):
     monkeypatch.chdir( tmp_path )
     assert not help_topics.sconstruct_reachable()
     assert not help_topics.help_needs_sconstruct( "index", None )
+    assert not help_topics.help_needs_sconstruct( "option", "fmtlib_fmt" )
     ( tmp_path / "sconstruct" ).write_text( "", encoding="utf-8" )
     assert help_topics.sconstruct_reachable()
     assert help_topics.help_needs_sconstruct( "index", None )
+    # Bare tip-dep names parse as options until the SConstruct loads.
+    assert help_topics.help_needs_sconstruct( "option", "fmtlib_fmt" )
+    assert not help_topics.help_needs_sconstruct( "option", "--terse-output" )
     rewritten = help_topics.argv_for_sconstruct_help(
             [ "help", "project" ],
             ( "topic", "project" ),
@@ -421,6 +425,56 @@ def test_run_registers_tip_deps_before_help_exit( monkeypatch ):
     assert captured[ "kind" ] == "index"
     assert "moo" in captured[ "topics" ]
     assert "fmtlib_fmt" in captured[ "topics" ]
+    help_topics.reset_help_catalog_state()
+    _reset_registered_package_options_for_tests()
+
+
+def test_run_resolves_bare_tip_dep_name_to_topic( monkeypatch ):
+    """``cuppa help fmtlib_fmt`` must become a topic after tip deps register."""
+    from cuppa import construct
+    from cuppa.core import options as cuppa_options
+    from cuppa.build_with_package import (
+            _reset_registered_package_options_for_tests,
+            package_dependency,
+    )
+
+    help_topics.reset_help_catalog_state()
+    cuppa_options.reset_tip_local_options()
+    _reset_registered_package_options_for_tests()
+    monkeypatch.setattr( cuppa_options.SCons.Script, "AddOption", lambda *a, **k: None )
+    import sys
+    monkeypatch.setattr( sys, "argv", [ "cuppa", "help", "fmtlib_fmt" ] )
+    monkeypatch.setattr(
+            help_topics,
+            "help_needs_sconstruct",
+            lambda kind, payload: True,
+    )
+    Fmt = package_dependency(
+            "fmtlib_fmt",
+            package_manager="gitlab",
+            registry="https://gitlab.example/api/v4",
+            package="fmt",
+            version="1.0.0",
+    )
+    # Rewrite the way __main__ does for a bare-word "option" request.
+    rewritten = help_topics.argv_for_sconstruct_help(
+            [ "help", "fmtlib_fmt" ],
+            ( "option", "fmtlib_fmt" ),
+    )
+    monkeypatch.setattr( sys, "argv", [ "cuppa" ] + rewritten )
+    captured = {}
+
+    def fake_render( kind, payload, out=None, width=78 ):
+        captured[ "kind" ] = kind
+        captured[ "payload" ] = payload
+        return 0
+
+    monkeypatch.setattr( help_topics, "render_help_request", fake_render )
+    with pytest.raises( SystemExit ) as caught:
+        construct.run( "sconstruct", dependencies=( Fmt, ) )
+    assert caught.value.code == 0
+    assert captured[ "kind" ] == "topic"
+    assert captured[ "payload" ] == "fmtlib_fmt"
     help_topics.reset_help_catalog_state()
     _reset_registered_package_options_for_tests()
 
