@@ -87,7 +87,9 @@ follow-on product call.
 **Report chrome (settled):** info badge (same family as offline mode banners);
 `--flag` emphasised info; required `=` emphasised info; green success ink for
 `DESTINATION_PATH` / choice names (not `RELATIVE_PATH` — relative is not
-enforced). Wrap via shared `storage.append_tree_prose` (same plain-branch +
+enforced). When a flag has both short and long forms, the flag line shows
+`-s/--silent` (short first); do not add examples whose only job is to show the
+short form. Wrap via shared `storage.append_tree_prose` (same plain-branch +
 `as_subdued(branch)` pattern as `_judgement_tree_lines` / Options Error).
 
 **Description patterns (settled):**

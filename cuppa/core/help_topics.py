@@ -137,11 +137,29 @@ def reset_help_catalog_state() -> None:
 
 
 def _primary_flag( record: dict ) -> str:
+    """Single canonical spelling (prefer long opt) for sorting / lookups."""
     flags = [ flag for flag in record.get( "flags" ) or () if flag.startswith( "--" ) ]
     if not flags:
         flags = list( record.get( "flags" ) or () )
     if flags:
         return flags[0]
+    return "--" + str( record.get( "dest" ) )
+
+
+def _display_flag_spellings( record: dict ) -> str:
+    """Flag line spelling: ``-s/--silent`` when both exist, else one form."""
+    flags = [ flag for flag in ( record.get( "flags" ) or () ) if isinstance( flag, str ) ]
+    shorts = [
+            flag for flag in flags
+            if flag.startswith( "-" ) and not flag.startswith( "--" )
+    ]
+    longs = [ flag for flag in flags if flag.startswith( "--" ) ]
+    if shorts and longs:
+        return "{}/{}".format( shorts[0], longs[0] )
+    if longs:
+        return longs[0]
+    if shorts:
+        return shorts[0]
     return "--" + str( record.get( "dest" ) )
 
 
@@ -188,8 +206,8 @@ def _styled_current_suffix( value: str ) -> str:
 
 
 def _styled_flag( record: dict, *, muted: bool = False ) -> str:
-    """``--flag`` info/bold; required ``=`` info/bold; green metavar or choice union."""
-    flag = _primary_flag( record )
+    """``-s/--silent`` or ``--flag`` info/bold; required ``=``; green metavar/choices."""
+    flag = _display_flag_spellings( record )
     choices = record.get( "choices" )
     meta = _display_metavar( record )
     if muted:
@@ -838,7 +856,7 @@ def format_option_help_lines( token: str, width: int = 78 ) -> list[str]:
 
     tee, elbow, pipe, gap = storage.glyphs()
     stub = pipe.rstrip()
-    flag = _primary_flag( record )
+    flag = _display_flag_spellings( record )
     lines = [ "", _help_title( flag ), as_subdued( stub ) ]
     lines.extend( _format_option_block( record, elbow, gap, width ) )
     related = _related_dests( record[ "dest" ] )

@@ -77,7 +77,7 @@ def register_scons_help_options():
                                     ),
                             },
                     ),
-                    "examples": ( "-c --deep-clean", ),
+                    "examples": ( "--clean --deep-clean", ),
             },
     )
     register_help_option(
@@ -91,7 +91,6 @@ def register_scons_help_options():
                             "previews Cuppa build removal and dependency "
                             "maintenance actions."
                     ),
-                    "examples": ( "-n", ),
             },
     )
     register_help_option(
@@ -147,7 +146,6 @@ def register_scons_help_options():
                             "status shows the latest info so configure does not "
                             "look hung."
                     ),
-                    "examples": ( "-Q", ),
             },
     )
     register_help_option(
@@ -161,6 +159,5 @@ def register_scons_help_options():
                             "Use only when native commands are unnecessary; it "
                             "hides more than -Q."
                     ),
-                    "examples": ( "-s", ),
             },
     )

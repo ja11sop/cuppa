@@ -168,17 +168,21 @@ def test_build_and_scons_topics_and_output_multihome():
     assert "--dbg" in plain_build
     assert "--test" in plain_build
     assert "--parallel" in plain_build
-    assert "--clean" in plain_build or "-c" in plain_build
-    assert "-n" in plain_build or "--no-exec" in plain_build
+    assert "-c/--clean" in plain_build
+    assert "-n/--no-exec" in plain_build
+    assert "-j/--jobs" in plain_build
 
     plain_scons = strip_ansi( help_topics.format_topic_help( "scons" ) )
     assert "-D" in plain_scons
     assert "-Q" in plain_scons
-    assert "--silent" in plain_scons or "-s" in plain_scons
+    assert "-s/--silent" in plain_scons
+    assert "example: -s" not in plain_scons
+    assert "example: -n" not in plain_scons
+    assert "example: -Q" not in plain_scons
 
     plain_output = strip_ansi( help_topics.format_topic_help( "output" ) )
     assert "-Q" in plain_output
-    assert "-s" in plain_output or "--silent" in plain_output
+    assert "-s/--silent" in plain_output
 
     option_q = strip_ansi( help_topics.format_option_help( "-Q" ) )
     assert "-Q" in option_q
@@ -189,6 +193,7 @@ def test_build_and_scons_topics_and_output_multihome():
     assert "output" in silent[ "topics" ]
     assert "scons" in silent[ "topics" ]
     assert silent.get( "origin" ) == "scons"
+    assert help_topics._display_flag_spellings( silent ) == "-s/--silent"
 
 
 def test_storage_folds_aliases_and_shows_current_values():
