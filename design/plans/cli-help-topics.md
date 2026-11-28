@@ -240,7 +240,7 @@ Candidate topics (refined):
 | `cxx-profiles` | `--cxx-profiles*` enable / enforce / report; multi-home dialect / Clang / error-limit |
 | `reports` | `--reports-*` link style and host lists; Profiles report flags multi-home here |
 | `project` | Tip `cuppa.add_option` (after remaining Cuppa-owned topics) |
-| `all` | Everything (compatibility dump) |
+| `all` | Every non-tip catalog flag (compatibility dump; excludes `project`) |
 
 ### Settled: `cxx-modules` and `cxx-profiles` (not one umbrella `cxx`)
 
@@ -308,9 +308,10 @@ remain for weaker adjacency.
 6. Topic `toolchains`. **Done**
 7. Topics `cxx-modules` + `cxx-profiles` + `reports`; fold env/verbosity into
    `output`; LTO / error-limit into `toolchains`. **Done**
-8. Topic `project` (tip flags + Extending docs for `help_spec`). **Done** — `all` **Next**
-9. Align Antora CLI hub with the same topic ids (cross-links both ways).
-10. Bare `--help` TOC product call; optional pager / fuzzy; optional shared runtime
+8. Topic `project` (tip flags + Extending docs for `help_spec`). **Done**
+9. Topic `all` (Cuppa-owned dump; excludes tip `project`). **Done**
+10. Align Antora CLI hub with the same topic ids (cross-links both ways).
+11. Bare `--help` TOC product call; optional pager / fuzzy; optional shared runtime
     constraint table.
 
 ## Open questions
@@ -343,6 +344,6 @@ remain for weaker adjacency.
 | Topics `cxx-modules` + `cxx-profiles` + `reports`; env → `output`; LTO/limits → `toolchains` | **Done** |
 | Topic `project` (auto-tag tip flags; Extending + CLI hub docs) | **Done** |
 | `cuppa help project` loads SConstruct (`-D`) then exits in `construct.run` | **Done** |
-| Topic `all` | Todo |
+| Topic `all` (excludes tip `project`; early catalog) | **Done** |
 | Antora topic id alignment | Partial — `cli-reference.adoc` + `dependencies-and-develop.adoc` |
 | Pager / fuzzy match | Todo |

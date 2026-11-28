@@ -65,9 +65,10 @@ cuppa -D --help-topic=project
 `cuppa help`, `cuppa help configure`, and `cuppa help --save-conf` are optional
 short forms for the same reports. Cuppa-owned topics include `build`, `scons`,
 `configure`, `storage`, `develop`, `output`, `dependencies`, `boost`,
-`packages`, `cascade`, `toolchains`, `cxx-modules`, `cxx-profiles`, and
-`reports`. Curated SCons flags (for example `-Q`, `-c`) live under `scons` and
-multi-home into `output` / `build` where useful.
+`packages`, `cascade`, `toolchains`, `cxx-modules`, `cxx-profiles`, `reports`,
+`project`, and `all`. Curated SCons flags (for example `-Q`, `-c`) live under
+`scons` and multi-home into `output` / `build` where useful. `all` is every
+Cuppa-owned catalog flag (early exit; **excludes** tip `project` options).
 
 `project` is a **pseudo-topic**: tip `cuppa.add_option` flags for the current
 SConstruct. `cuppa help project` / `--help-topic=project` automatically search

@@ -88,6 +88,7 @@ def test_topic_index_lists_bootstrap_topics():
     assert "cxx-profiles" in text
     assert "reports" in text
     assert "project" in text
+    assert "all" in text
     assert "--help-topic=" in text
     assert "develop (" in text
     assert "dependencies (" in text
@@ -99,11 +100,37 @@ def test_topic_index_lists_bootstrap_topics():
     assert "cxx-profiles (" in text
     assert "reports (" in text
     assert "project (" in text
+    assert "all (" in text
+
+
+def test_all_topic_excludes_tip_project_flags( monkeypatch ):
+    help_topics.reset_help_catalog_state()
+    from cuppa.core import options as cuppa_options
+    cuppa_options.reset_tip_local_options()
+    monkeypatch.setattr( cuppa_options.SCons.Script, "AddOption", lambda *a, **k: None )
+    help_topics.ensure_cuppa_option_catalog()
+    cuppa_options.add_tip_option(
+            "--acme-all-probe",
+            dest="acme_all_probe",
+            action="store_true",
+            help="Should not appear under all.",
+    )
+    plain_all = strip_ansi( help_topics.format_topic_help( "all" ) )
+    assert "--show-conf" in plain_all
+    assert "--boost-latest" in plain_all or "--toolchains" in plain_all
+    assert "--acme-all-probe" not in plain_all
+    plain_project = strip_ansi( help_topics.format_topic_help( "project" ) )
+    assert "--acme-all-probe" in plain_project
+    assert not help_topics.help_needs_sconstruct( "topic", "all" )
+    assert help_topics.parse_help_argv( [ "help", "all" ] ) == ( "topic", "all" )
+    cuppa_options.reset_tip_local_options()
+    help_topics.reset_help_catalog_state()
 
 
 def test_help_needs_sconstruct_and_argv_rewrite():
     assert help_topics.help_needs_sconstruct( "topic", "project" )
     assert not help_topics.help_needs_sconstruct( "topic", "build" )
+    assert not help_topics.help_needs_sconstruct( "topic", "all" )
     assert not help_topics.help_needs_sconstruct( "index", None )
     rewritten = help_topics.argv_for_sconstruct_help(
             [ "help", "project" ],

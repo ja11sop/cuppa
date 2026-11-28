@@ -63,12 +63,15 @@ _TOPIC_BLURBS = {
         "project": (
                 "Tip cuppa.add_option flags for this project (after SConstruct load)"
         ),
+        "all": (
+                "Every Cuppa-owned flag in the catalog (excludes tip project options)"
+        ),
 }
 
 _TOPIC_ORDER = (
         "build", "scons", "configure", "storage", "develop", "output",
         "dependencies", "boost", "packages", "cascade", "toolchains",
-        "cxx-modules", "cxx-profiles", "reports", "project",
+        "cxx-modules", "cxx-profiles", "reports", "project", "all",
 )
 
 # Effective / usual value shown as ``(current …)`` on the flag line. Prefer this
@@ -286,10 +289,6 @@ def _alias_kind_and_target( record: dict ):
 def _records_for_topic( topic: str ) -> list[dict]:
     """Tagged ``topics=`` first (by ``topic_order``), then bootstrap dest list."""
     catalog = cuppa_options.option_catalog()
-    tagged = [
-            record for record in catalog.values()
-            if topic in ( record.get( "topics" ) or () )
-    ]
 
     def sort_key( record ):
         order = record.get( "topic_order" )
@@ -299,6 +298,20 @@ def _records_for_topic( topic: str ) -> list[dict]:
                 _primary_flag( record ),
         )
 
+    # Compatibility dump: every non-tip catalog entry (deduped by dest). Tip
+    # ``project`` flags stay on ``--help-topic=project`` only.
+    if topic == "all":
+        records = [
+                record for record in catalog.values()
+                if not record.get( "tip_local" )
+        ]
+        records.sort( key=sort_key )
+        return records
+
+    tagged = [
+            record for record in catalog.values()
+            if topic in ( record.get( "topics" ) or () )
+    ]
     tagged.sort( key=sort_key )
     tagged_dests = { record[ "dest" ] for record in tagged }
     fallback = []
@@ -995,12 +1008,7 @@ def parse_help_argv( argv ):
         if not rest:
             return ( "index", None )
         token = rest[0]
-        if _is_known_topic( token ) or token == "all":
-            if token == "all":
-                return (
-                        "error",
-                        "Topic [all] is not implemented yet; use cuppa -D --help.",
-                )
+        if _is_known_topic( token ):
             return ( "topic", token )
         return ( "option", token )
 
@@ -1028,8 +1036,8 @@ def parse_help_argv( argv ):
 def help_needs_sconstruct( kind, payload ) -> bool:
     """True when tip/project flags must be registered before rendering.
 
-    ``project`` (and later ``all``) only see ``cuppa.add_option`` after the
-    SConstruct evaluates. Other topics use the early Cuppa catalog.
+    ``project`` only sees ``cuppa.add_option`` after the SConstruct evaluates.
+    ``all`` uses the early Cuppa catalog and **excludes** tip project flags.
     """
     return kind == "topic" and payload == "project"
 
