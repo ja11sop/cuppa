@@ -60,12 +60,15 @@ _TOPIC_BLURBS = {
         "cxx-modules": "C++ modules enablement and related dialect flags",
         "cxx-profiles": "C++ Profiles enable, enforce, and report flags",
         "reports": "HTML report link style and remote provider hosts",
+        "project": (
+                "Tip cuppa.add_option flags for this project (after SConstruct load)"
+        ),
 }
 
 _TOPIC_ORDER = (
         "build", "scons", "configure", "storage", "develop", "output",
         "dependencies", "boost", "packages", "cascade", "toolchains",
-        "cxx-modules", "cxx-profiles", "reports",
+        "cxx-modules", "cxx-profiles", "reports", "project",
 )
 
 # Effective / usual value shown as ``(current …)`` on the flag line. Prefer this
@@ -900,7 +903,26 @@ def format_topic_help_lines( topic: str, width: int = 78 ) -> list[str]:
         headline = "{} — {}".format( topic, blurb )
     lines = [ "", _help_title( headline ), as_subdued( stub ) ]
     if not records:
-        lines.append( as_subdued( elbow ) + as_subdued( "(no matching options yet)" ) )
+        if topic == "project":
+            guidance = (
+                    "No tip options registered yet. Project flags from "
+                    "cuppa.add_option appear here after the SConstruct loads "
+                    "(for example cuppa -D --help-topic=project). Pass "
+                    "help_spec= / topics= on cuppa.add_option to enrich this "
+                    "topic — see Extending cuppa → Structured CLI help."
+            )
+            storage.append_tree_prose(
+                    lines,
+                    guidance,
+                    elbow,
+                    gap,
+                    as_subdued,
+                    width=width,
+            )
+        else:
+            lines.append(
+                    as_subdued( elbow ) + as_subdued( "(no matching options yet)" )
+            )
         lines.append( "" )
         return lines
     total = len( records )

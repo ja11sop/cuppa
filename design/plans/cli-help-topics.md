@@ -308,7 +308,7 @@ remain for weaker adjacency.
 6. Topic `toolchains`. **Done**
 7. Topics `cxx-modules` + `cxx-profiles` + `reports`; fold env/verbosity into
    `output`; LTO / error-limit into `toolchains`. **Done**
-8. Topic `project` (tip flags), then `all`. **Next**
+8. Topic `project` (tip flags + Extending docs for `help_spec`). **Done** — `all` **Next**
 9. Align Antora CLI hub with the same topic ids (cross-links both ways).
 10. Bare `--help` TOC product call; optional pager / fuzzy; optional shared runtime
     constraint table.
@@ -317,7 +317,8 @@ remain for weaker adjacency.
 
 1. Should bare `--help` change once topics feel complete, or stay SCons dump?
 2. Topic id for GitLab package flags: `packages` vs `gitlab` vs split consume/publish?
-3. Tip flags: automatic `project` topic vs `all` only?
+3. ~~Tip flags: automatic `project` topic vs `all` only?~~ **Settled:** tip flags
+   always include `project` (may multi-home); `all` remains a later dump.
 4. When to unify `process_*_options` refusals with `help_spec` edges?
 5. ~~Does `--toolchains` multi-home into `build`?~~ **Settled:** yes, with `--stdcpp`.
 6. ~~Dialect / Clang / limit multi-home into cxx topics?~~ **Settled:** yes where
@@ -340,6 +341,7 @@ remain for weaker adjacency.
 | Topic `toolchains` | **Done** — select/list/archive/identity/stdlib/stdcpp; `--toolchains`/`--stdcpp` also in `build` |
 | Settled: `cxx-modules` + `cxx-profiles`; multi-home `--stdcpp` / Clang / limits where relevant into **both** | **Settled** |
 | Topics `cxx-modules` + `cxx-profiles` + `reports`; env → `output`; LTO/limits → `toolchains` | **Done** |
-| Topic `project` then `all` | Todo |
+| Topic `project` (auto-tag tip flags; Extending + CLI hub docs) | **Done** |
+| Topic `all` | Todo |
 | Antora topic id alignment | Partial — `cli-reference.adoc` + `dependencies-and-develop.adoc` |
 | Pager / fuzzy match | Todo |

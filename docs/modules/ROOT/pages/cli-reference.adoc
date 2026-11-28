@@ -59,18 +59,28 @@ cuppa --help-topic=configure
 cuppa --help-topic=develop
 cuppa --help-topic=--save-conf
 cuppa --help-topic=output
+cuppa -D --help-topic=project
 ----
 
 `cuppa help`, `cuppa help configure`, and `cuppa help --save-conf` are optional
-short forms for the same reports. Topics today: `build`, `scons`, `configure`,
-`storage`, `develop`, `output`. Curated SCons flags (for example `-Q`, `-c`)
-are documented under `scons` and multi-homed into `output` / `build` where
-useful. More families follow the
-https://github.com/ja11sop/cuppa/blob/master/design/plans/cli-help-topics.md[cli-help-topics]
-plan. Single-option help shows related global/project twins when they exist
-(for example `--save-conf` / `--save-global-conf`). Deprecated and alternate
+short forms for the same reports. Cuppa-owned topics include `build`, `scons`,
+`configure`, `storage`, `develop`, `output`, `dependencies`, `boost`,
+`packages`, `cascade`, `toolchains`, `cxx-modules`, `cxx-profiles`, and
+`reports`. Curated SCons flags (for example `-Q`, `-c`) live under `scons` and
+multi-home into `output` / `build` where useful.
+
+`project` is a **pseudo-topic**: tip `cuppa.add_option` flags for the current
+SConstruct. They register only after the project loads, so use
+`cuppa -D --help-topic=project` (or any run that evaluates the tip). Without
+`help_spec=` you still get the flat `help=` one-liner; pass `help_spec=` /
+`topics=` to enrich chrome — see
+xref:extending.adoc#structured-cli-help[Structured CLI help for options].
+
+Single-option help shows related global/project twins when they exist (for
+example `--save-conf` / `--save-global-conf`). Deprecated and alternate
 spellings fold under the canonical flag. Output uses Cuppa console report
-chrome (info `[help]:` chip + tree), not SCons' stock help formatter.
+chrome (info `[help]:` chip + tree), not SCons' stock help formatter. Plan:
+https://github.com/ja11sop/cuppa/blob/master/design/plans/cli-help-topics.md[cli-help-topics].
 
 Running the following command from anywhere in a Cuppa project tree will correctly load the project
 and print SCons' **full** flat dump of registered options:

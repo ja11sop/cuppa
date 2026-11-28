@@ -87,6 +87,7 @@ def test_topic_index_lists_bootstrap_topics():
     assert "cxx-modules" in text
     assert "cxx-profiles" in text
     assert "reports" in text
+    assert "project" in text
     assert "--help-topic=" in text
     assert "develop (" in text
     assert "dependencies (" in text
@@ -97,6 +98,49 @@ def test_topic_index_lists_bootstrap_topics():
     assert "cxx-modules (" in text
     assert "cxx-profiles (" in text
     assert "reports (" in text
+    assert "project (" in text
+
+
+def test_project_topic_empty_guidance_and_tip_membership( monkeypatch ):
+    help_topics.reset_help_catalog_state()
+    empty = strip_ansi( help_topics.format_topic_help( "project" ) )
+    assert "No tip options registered yet" in empty
+    assert "cuppa.add_option" in empty
+    assert "help_spec=" in empty
+
+    from cuppa.core import options as cuppa_options
+    cuppa_options.reset_tip_local_options()
+    monkeypatch.setattr( cuppa_options.SCons.Script, "AddOption", lambda *a, **k: None )
+    # Keep the ensure_catalog latch + Cuppa catalog; append tip flags on top.
+    cuppa_options.add_tip_option(
+            "--acme-feature",
+            dest="acme_feature",
+            action="store_true",
+            help="Enable the Acme widget path.",
+    )
+    cuppa_options.add_tip_option(
+            "--acme-stage",
+            dest="acme_stage",
+            action="store_true",
+            topics=( "build", ),
+            help_spec={
+                    "requires": ( "--acme-feature", ),
+                    "prose": "Stage Acme artefacts.",
+                    "examples": ( "--acme-feature --acme-stage", ),
+            },
+    )
+    catalog = cuppa_options.option_catalog()
+    assert catalog[ "acme_feature" ][ "topics" ] == ( "project", )
+    assert catalog[ "acme_feature" ][ "tip_local" ] is True
+    assert "project" in catalog[ "acme_stage" ][ "topics" ]
+    assert "build" in catalog[ "acme_stage" ][ "topics" ]
+    plain = strip_ansi( help_topics.format_topic_help( "project" ) )
+    assert "--acme-feature" in plain
+    assert "Enable the Acme widget path." in plain
+    assert "--acme-stage" in plain
+    assert "requires: --acme-feature" in plain
+    cuppa_options.reset_tip_local_options()
+    help_topics.reset_help_catalog_state()
 
 
 def test_develop_topic_requires_refused_and_current():

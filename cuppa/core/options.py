@@ -157,6 +157,10 @@ def _register_option( args, kwargs, *, tip_local: bool ) -> None:
     }
     help_spec = _normalize_help_spec( cuppa_kwargs.get( "help_spec" ) )
     topics = _as_str_tuple( cuppa_kwargs.get( "topics" ) )
+    # Tip/project flags always belong in the pseudo-topic ``project`` (and may
+    # also multi-home into Cuppa topics via explicit ``topics=``).
+    if tip_local and "project" not in topics:
+        topics = topics + ( "project", )
     topic_order = cuppa_kwargs.get( "topic_order" )
     if help_spec is not None:
         # Structured help is the source of truth; flat -h is derived.
@@ -275,7 +279,12 @@ def add_option( *args, **kwargs ):
 
 
 def add_tip_option( *args, **kwargs ):
-    """Register a tip/project ``cuppa.add_option`` flag (dropped from nest argv)."""
+    """Register a tip/project ``cuppa.add_option`` flag (dropped from nest argv).
+
+    Accepts the same Cuppa-only kwargs as :func:`add_option` (``topics``,
+    ``topic_order``, ``help_spec``). When ``topics`` is omitted the flag is
+    tagged ``project`` only; explicit topics still include ``project``.
+    """
     _register_option( args, kwargs, tip_local=True )
 
 

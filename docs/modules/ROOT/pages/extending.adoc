@@ -1,6 +1,102 @@
 = Extending cuppa
 :description: Custom methods, dependencies, profiles, and plugins
 
+[[structured-cli-help]]
+== Structured CLI help for options
+
+Cuppa's additive `--help-topic=` / `cuppa help` reports group flags by topic.
+Cuppa-owned registrations and tip/project `cuppa.add_option` calls accept the
+same **Cuppa-only** kwargs (never forwarded to SCons `AddOption`):
+
+[cols="2,5"]
+|===
+| Kwarg | Role
+
+| `topics=`
+| Topic membership tuple (multi-home OK). Tip flags always include `project`.
+
+| `topic_order=`
+| Optional stable sort key within each topic (ascending).
+
+| `help_spec=`
+| Structured help dict; when present, flat SCons `help=` for `-h` is **derived**
+  from it (do not maintain a second free-form paragraph).
+|===
+
+=== `help_spec` keys
+
+[cols="2,5"]
+|===
+| Key | Role
+
+| `prose`
+| Purpose-first paragraph (store_true / valued flags).
+
+| `overview` + `choice_help`
+| Enum options: overview leaf, then `(name, mark_or_None, blurb)` rows.
+  Register SCons `choices=` as well so the flag line shows `{a|b|c}`.
+
+| `requires` / `refused_with`
+| Tuples of flag spellings; rendered as muted constraint leaves.
+
+| `examples`
+| Optional example argv fragments (info ink).
+
+| `related`
+| Nested see-also entries: `flag`, optional `choices`, `blurb`.
+
+| `current`
+| Fixed default shown as muted `(current …)` on the flag line.
+
+| `derived_default`
+| Full `If not specified…` clause when the value tracks another setting.
+|===
+
+Minimal tip option (flat `-h` text only — appears under `--help-topic=project`
+after the SConstruct loads):
+
+[source,python]
+----
+import cuppa
+
+cuppa.add_option(
+        "--acme-feature",
+        dest="acme_feature",
+        action="store_true",
+        help="Enable the Acme widget path.",
+)
+----
+
+Richer tip option (structured topic chrome + optional multi-home):
+
+[source,python]
+----
+cuppa.add_option(
+        "--acme-stage",
+        dest="acme_stage",
+        action="store_true",
+        topics=("project", "build"),  # project is implied even if omitted
+        topic_order=20,
+        help_spec={
+                "requires": ("--acme-feature",),
+                "prose": "Stage Acme artefacts next to the tip programs.",
+                "examples": ("--acme-feature --acme-stage",),
+                "related": (
+                        {
+                                "flag": "--acme-feature",
+                                "blurb": "Enable the Acme widget path.",
+                        },
+                ),
+        },
+)
+----
+
+In-tree Cuppa modules use `cuppa.core.options.add_option` (not tip-local) with
+the same kwargs. Alias prose `Deprecated alias for --flag.` / `Alias for --flag.`
+folds under the canonical option. See
+https://github.com/ja11sop/cuppa/blob/master/design/plans/cli-help-topics.md[cli-help-topics]
+and xref:cli-reference.adoc#discovering-the-available-options[Discovering the available options].
+
 == Module auto-registration
 
 Drop a Python module under one of these packages with classmethods `add_options` and/or `add_to_env`:
