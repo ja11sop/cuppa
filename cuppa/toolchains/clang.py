@@ -47,12 +47,47 @@ class Clang(object):
     @classmethod
     def add_options( cls, add_option ):
 
-        add_option( '--clang-stdlib', dest='clang-stdlib', choices=cls._stdlib_choices, nargs=1, action='store',
-                    help="Specify the C++ standard library to build against ({}). "
-                         "On Linux defaults to libstdc++.".format( str(cls._stdlib_choices) ) )
+        add_option(
+                "--clang-stdlib",
+                dest="clang-stdlib",
+                choices=cls._stdlib_choices,
+                nargs=1,
+                action="store",
+                topics=( "toolchains", ),
+                topic_order=70,
+                help_spec={
+                        "overview": (
+                                "C++ standard library to build against with "
+                                "Clang. On Linux defaults to libstdc++."
+                        ),
+                        "choice_help": (
+                                (
+                                        "libstdc++",
+                                        "default on Linux",
+                                        "GNU libstdc++.",
+                                ),
+                                (
+                                        "libc++",
+                                        None,
+                                        "LLVM libc++.",
+                                ),
+                        ),
+                },
+        )
 
-        add_option( '--clang-disable-debug-for-auto', dest='clang-disable-debug-for-auto', action='store_true',
-                    help="For clang versions before 3.6 this disables the -g flag so auto can compile" )
+        add_option(
+                "--clang-disable-debug-for-auto",
+                dest="clang-disable-debug-for-auto",
+                action="store_true",
+                topics=( "toolchains", ),
+                topic_order=80,
+                help_spec={
+                        "prose": (
+                                "For Clang versions before 3.6, disable the "
+                                "-g flag so auto can compile."
+                        ),
+                },
+        )
 
 
     @classmethod

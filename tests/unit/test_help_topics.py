@@ -83,12 +83,14 @@ def test_topic_index_lists_bootstrap_topics():
     assert "boost" in text
     assert "packages" in text
     assert "cascade" in text
+    assert "toolchains" in text
     assert "--help-topic=" in text
     assert "develop (" in text
     assert "dependencies (" in text
     assert "boost (" in text
     assert "packages (" in text
     assert "cascade (" in text
+    assert "toolchains (" in text
 
 
 def test_develop_topic_requires_refused_and_current():
@@ -168,6 +170,30 @@ def test_storage_topic_comes_from_colocated_help_spec():
     plain = strip_ansi( help_topics.format_topic_help( "storage" ) )
     assert "requires: -c/--clean" in plain
     assert "--list-format={text|verbose|json}" in plain
+
+
+def test_toolchains_topic_comes_from_colocated_help_spec():
+    help_topics.reset_help_catalog_state()
+    help_topics.ensure_cuppa_option_catalog()
+    from cuppa.core import options as cuppa_options
+    catalog = cuppa_options.option_catalog()
+    assert "toolchains" in catalog[ "toolchains" ][ "topics" ]
+    assert "build" in catalog[ "toolchains" ][ "topics" ]
+    assert "toolchains" in catalog[ "list_toolchains" ][ "topics" ]
+    assert "toolchains" in catalog[ "stdcpp" ][ "topics" ]
+    assert "build" in catalog[ "stdcpp" ][ "topics" ]
+    plain = strip_ansi( help_topics.format_topic_help( "toolchains" ) )
+    assert "--toolchains=LIST" in plain
+    assert "--list-toolchains" in plain
+    assert "--toolchain-archive=URL_OR_PATH" in plain
+    assert "--clang-root=PATH" in plain
+    assert "--gcc-root=PATH" in plain
+    assert "--toolchain-identity={full|major}" in plain
+    assert "--clang-stdlib={libstdc++|libc++}" in plain
+    assert "--stdcpp={" in plain
+    plain_build = strip_ansi( help_topics.format_topic_help( "build" ) )
+    assert "--toolchains=LIST" in plain_build
+    assert "--stdcpp={" in plain_build
 
 
 def test_packages_and_cascade_topics_come_from_colocated_help_spec():

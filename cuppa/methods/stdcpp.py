@@ -26,10 +26,26 @@ class StdCppMethod:
     @classmethod
     def add_options( cls, add_option ):
 
-        add_option( '--stdcpp', dest='stdcpp', choices=cls.stdcpp_choices, nargs=1, action='store',
-            help="Use this option to override the default language compliance of your cpp compiler"
-                 " which by dafault is the highest compliance available. STDCPP may be one of {}"
-                 .format( str(cls.stdcpp_choices) ) )
+        add_option(
+                "--stdcpp",
+                dest="stdcpp",
+                choices=cls.stdcpp_choices,
+                nargs=1,
+                action="store",
+                topics=( "toolchains", "build" ),
+                topic_order=90,
+                help_spec={
+                        "overview": (
+                                "Override the default language compliance of "
+                                "your C++ compiler (which by default is the "
+                                "highest compliance available)."
+                        ),
+                        "choice_help": tuple(
+                                ( name, None, None )
+                                for name in cls.stdcpp_choices
+                        ),
+                },
+        )
 
     @classmethod
     def get_options( cls, env ):

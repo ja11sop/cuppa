@@ -54,11 +54,12 @@ _TOPIC_BLURBS = {
         "boost": "Built-in Boost source / Boost.Build dependency flags",
         "packages": "Publish / stage packages and GitLab consume lookup",
         "cascade": "Cascade nest, publisher forest, and amend companions",
+        "toolchains": "Toolchain selection, archives, identity, and dialects",
 }
 
 _TOPIC_ORDER = (
         "build", "scons", "configure", "storage", "develop", "output",
-        "dependencies", "boost", "packages", "cascade",
+        "dependencies", "boost", "packages", "cascade", "toolchains",
 )
 
 # Effective / usual value shown as ``(current …)`` on the flag line. Prefer this
@@ -141,8 +142,36 @@ def ensure_cuppa_option_catalog() -> None:
     Boost.add_options( cuppa_options.add_option )
     from cuppa.methods.manage_packages import PublishPackageMethod
     PublishPackageMethod.add_options( cuppa_options.add_option )
-    from cuppa.toolchains.identity import PackageConsumeIdentity
+    from cuppa.toolchains.identity import (
+            PackageConsumeIdentity,
+            ToolchainIdentity,
+    )
     PackageConsumeIdentity.add_options( cuppa_options.add_option )
+    ToolchainIdentity.add_options( cuppa_options.add_option )
+    from cuppa.toolchains import toolchain_archive
+    toolchain_archive.add_options( cuppa_options.add_option )
+    from cuppa.toolchains.clang import Clang
+    Clang.add_options( cuppa_options.add_option )
+    from cuppa.methods.stdcpp import StdCppMethod
+    StdCppMethod.add_options( cuppa_options.add_option )
+    # Construct registers the live callback; catalog-only here for early help.
+    cuppa_options.register_help_option(
+            "--toolchains",
+            dest="toolchains",
+            topics=( "toolchains", "build" ),
+            topic_order=10,
+            metavar="LIST",
+            takes_value=True,
+            help_spec={
+                    "prose": (
+                            "Toolchains to build against. A comma-separated "
+                            "list with wildcards may be provided (for example "
+                            "gcc*,clang37)."
+                    ),
+                    "examples": ( "--toolchains=gcc*,clang", ),
+            },
+            origin="construct",
+    )
     scons_help.register_scons_help_options()
     _catalog_loaded = True
 

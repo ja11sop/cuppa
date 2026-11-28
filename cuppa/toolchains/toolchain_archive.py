@@ -59,37 +59,66 @@ CXX_NAMES = {
 
 def add_options( add_option ):
     add_option(
-        '--toolchain-archive',
-        dest='toolchain-archive',
-        type='string',
-        nargs=1,
-        action='store',
-        help="Public archive URL or local path to a Clang or GCC toolchain archive "
-             "(e.g. a Clang GitHub Release tarball, or a Debian gcc-snapshot .deb). "
-             "Family comes from 'clang'/'gcc' in the basename when present; otherwise "
-             "cuppa probes archive contents (staging download if needed), then falls "
-             "back to .deb→gcc / other→clang. Cached under downloads_root/toolchains/ "
-             "and registered as clang{major}_{tag} or gcc{major}_{stem}.",
+            "--toolchain-archive",
+            dest="toolchain-archive",
+            type="string",
+            nargs=1,
+            action="store",
+            metavar="URL_OR_PATH",
+            topics=( "toolchains", ),
+            topic_order=30,
+            help_spec={
+                    "prose": (
+                            "Public archive URL or local path to a Clang or "
+                            "GCC toolchain archive (for example a Clang "
+                            "GitHub Release tarball, or a Debian "
+                            "gcc-snapshot .deb). Family comes from "
+                            "'clang'/'gcc' in the basename when present; "
+                            "otherwise Cuppa probes archive contents "
+                            "(staging download if needed), then falls back "
+                            "to .deb→gcc / other→clang. Cached under "
+                            "downloads_root/toolchains/ and registered as "
+                            "clang{major}_{tag} or gcc{major}_{stem}."
+                    ),
+            },
     )
     add_option(
-        '--clang-root',
-        dest='clang-root',
-        type='string',
-        nargs=1,
-        action='store',
-        help="Path to an existing Clang install prefix containing bin/clang++. "
-             "Registers clang{major}_local_{hash} and persists a link under "
-             "dependencies_root/toolchains/clang/ for later --toolchains= reuse.",
+            "--clang-root",
+            dest="clang-root",
+            type="string",
+            nargs=1,
+            action="store",
+            metavar="PATH",
+            topics=( "toolchains", ),
+            topic_order=40,
+            help_spec={
+                    "prose": (
+                            "Path to an existing Clang install prefix "
+                            "containing bin/clang++. Registers "
+                            "clang{major}_local_{hash} and persists a link "
+                            "under dependencies_root/toolchains/clang/ for "
+                            "later --toolchains= reuse."
+                    ),
+            },
     )
     add_option(
-        '--gcc-root',
-        dest='gcc-root',
-        type='string',
-        nargs=1,
-        action='store',
-        help="Path to an existing GCC install prefix containing bin/g++. "
-             "Registers gcc{major}_local_{hash} and persists a link under "
-             "dependencies_root/toolchains/gcc/ for later --toolchains= reuse.",
+            "--gcc-root",
+            dest="gcc-root",
+            type="string",
+            nargs=1,
+            action="store",
+            metavar="PATH",
+            topics=( "toolchains", ),
+            topic_order=50,
+            help_spec={
+                    "prose": (
+                            "Path to an existing GCC install prefix "
+                            "containing bin/g++. Registers "
+                            "gcc{major}_local_{hash} and persists a link "
+                            "under dependencies_root/toolchains/gcc/ for "
+                            "later --toolchains= reuse."
+                    ),
+            },
     )
 
 

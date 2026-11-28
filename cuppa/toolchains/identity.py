@@ -48,15 +48,35 @@ class ToolchainIdentity( object ):
     @classmethod
     def add_options( cls, add_option ):
         add_option(
-            '--toolchain-identity',
-            dest='toolchain_identity',
-            choices=list( IDENTITY_CHOICES ),
-            nargs=1,
-            action='store',
-            help="How toolchain tokens are encoded in _build paths and package stems: "
-                 "'full' (gcc153) or 'major' (gcc15). Does not change --list-toolchains "
-                 "reported compiler versions. New installs persist major in ~/.cuppaconfig; "
-                 "existing global files without the key are grandfathered to full.",
+                "--toolchain-identity",
+                dest="toolchain_identity",
+                choices=list( IDENTITY_CHOICES ),
+                nargs=1,
+                action="store",
+                topics=( "toolchains", ),
+                topic_order=60,
+                help_spec={
+                        "overview": (
+                                "How toolchain tokens are encoded in _build "
+                                "paths and package stems. Does not change "
+                                "--list-toolchains reported compiler versions. "
+                                "New installs persist major in "
+                                "~/.cuppaconfig; existing global files without "
+                                "the key are grandfathered to full."
+                        ),
+                        "choice_help": (
+                                (
+                                        "full",
+                                        None,
+                                        "Encode as gcc153-style tokens.",
+                                ),
+                                (
+                                        "major",
+                                        None,
+                                        "Encode as gcc15-style tokens.",
+                                ),
+                        ),
+                },
         )
 
     @classmethod
