@@ -111,6 +111,24 @@ def test_develop_topic_comes_from_colocated_help_spec():
     assert "develop" not in help_topics._TOPIC_DESTS
 
 
+def test_output_topic_comes_from_colocated_help_spec():
+    help_topics.reset_help_catalog_state()
+    help_topics.ensure_cuppa_option_catalog()
+    from cuppa.core import options as cuppa_options
+    record = cuppa_options.option_catalog()[ "terse_output" ]
+    assert "output" in record[ "topics" ]
+    assert "--raw-output" in record[ "help_spec" ][ "refused_with" ]
+    assert "terse_output" not in help_topics._OPTION_STRUCTURE
+    assert "quiet_heartbeat" not in help_topics._CHOICE_HELP
+    assert "output" not in help_topics._TOPIC_DESTS
+    # Hyphenated dests were previously missing from the central dest list.
+    plain = strip_ansi( help_topics.format_topic_help( "output" ) )
+    assert "--show-test-output" in plain
+    assert "--suppress-process-output" in plain
+    index = strip_ansi( help_topics.format_topic_index() )
+    assert "output (13)" in index
+
+
 def test_storage_folds_aliases_and_shows_current_values():
     plain = strip_ansi( help_topics.format_topic_help( "storage" ) )
     assert "--build-root=DESTINATION_PATH (current _build)" in plain

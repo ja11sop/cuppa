@@ -68,23 +68,8 @@ _TOPIC_DESTS = {
                 "list_available_reports",
                 "list_format",
         ),
-        "output": (
-                "raw_output",
-                "scons_output",
-                "standard_output",
-                "minimal_output",
-                "native_output",
-                "normal_output",
-                "terse_output",
-                "terse_output_show_actions",
-                "show_test_cases",
-                "ignore_duplicates",
-                "show_test_output",
-                "suppress_process_output",
-                "quiet_heartbeat",
-        ),
-        # ``develop`` membership comes from ``topics=("develop",)`` on
-        # ``location_options`` registrations (co-located help_spec).
+        # ``develop`` / ``output`` membership come from ``topics=`` on
+        # ``location_options`` / ``output_options`` (co-located help_spec).
 }
 
 _TOPIC_BLURBS = {
@@ -134,13 +119,7 @@ _OPTION_RELATED = {
 
 # Structured non-choice leaves: requires → prose → example(s) → refused with.
 # When present, replaces free-form help splitting for topic / option pages.
-# Spawn-processor consumers refused by --raw-output / --scons-output (and the
-# reverse). Keep both directions in sync with process_output_options().
-_PROCESSOR_REFUSED_BY_BACKEND = (
-        "--minimal-output", "--terse-output", "--native-output",
-)
-_BACKEND_REFUSED_BY_PROCESSOR = ( "--raw-output", "--scons-output" )
-
+# Migrated families use co-located ``help_spec`` instead.
 _OPTION_STRUCTURE = {
         "remove_settings": {
                 "prose": (
@@ -174,77 +153,10 @@ _OPTION_STRUCTURE = {
                 ),
                 "examples": ( "--use-conf=_cuppa/configure.conf", ),
         },
-        "raw_output": {
-                "prose": (
-                        "Disable Cuppa colour and do not install the spawn "
-                        "processor. Use --scons-output to skip only the "
-                        "processor and keep colour."
-                ),
-                "refused_with": _PROCESSOR_REFUSED_BY_BACKEND,
-        },
-        "scons_output": {
-                "prose": (
-                        "Do not install Cuppa's spawn processor, so SCons "
-                        "launches child processes itself. Cuppa colour on "
-                        "logs and reports stays. Progress nodes and the "
-                        "cuppa token mask still apply."
-                ),
-                "refused_with": _PROCESSOR_REFUSED_BY_BACKEND,
-        },
-        "terse_output_show_actions": {
-                "requires": ( "--terse-output", ),
-                "prose": (
-                        "Prints the raw SCons action after each status line. "
-                        "Developer aid used for refining the action names."
-                ),
-        },
-        "show_test_cases": {
-                "requires": ( "--terse-output", ),
-                "prose": (
-                        "Print a line for every test case executed within a "
-                        "test binary. Failing cases are printed even without "
-                        "this set."
-                ),
-        },
-        "native_output": {
-                "prose": (
-                        "Pass toolchain diagnostic lines through with the "
-                        "tool's own colour. Not a third transcript: works "
-                        "with --normal-output or --terse-output. Enables "
-                        "toolchain colour flags and skips Cuppa re-colouring."
-                ),
-                "refused_with": _BACKEND_REFUSED_BY_PROCESSOR,
-        },
-        "normal_output": {
-                "prose": (
-                        "Print the normal transcript. Overrides "
-                        "--terse-output, including a choice saved in a "
-                        "configuration file."
-                ),
-                "refused_with": ( "--terse-output", ),
-        },
-        "minimal_output": {
-                "prose": (
-                        "Show only errors and warnings in the output. "
-                        "Requires Cuppa's spawn processor. Ignored with a "
-                        "warning when --native-output is set."
-                ),
-                "refused_with": _BACKEND_REFUSED_BY_PROCESSOR,
-        },
-        "terse_output": {
-                "prose": (
-                        "On a clean tool run, print one success line and hide "
-                        "the command. On a warning or failure, print the "
-                        "command and the processed output. Does not imply "
-                        "--minimal-output. [progress] checkpoints stay under -Q."
-                ),
-                "refused_with": (
-                        "--raw-output", "--scons-output", "--normal-output",
-                ),
-        },
 }
 
 # Structured choice help (overrides flat help prose for topic / option pages).
+# Migrated enums use ``help_spec`` ``overview`` / ``choice_help`` instead.
 _CHOICE_HELP = {
         "list_format": {
                 "overview": (
@@ -293,30 +205,6 @@ _CHOICE_HELP = {
                                         "--list-dependencies."
                                 ),
                         },
-                ),
-        },
-        "quiet_heartbeat": {
-                "overview": (
-                        "Alive animation style for quiet+TTY heartbeat and for "
-                        "transfer/archive progress. Without a TTY or when "
-                        "--verbosity= overrides quiet, heartbeat diversion is off."
-                ),
-                "choices": (
-                        (
-                                "pulse",
-                                "default",
-                                "ECG-style pulse.",
-                        ),
-                        (
-                                "spinner",
-                                None,
-                                "Classic ASCII spinner.",
-                        ),
-                        (
-                                "off",
-                                None,
-                                "Under -Q/-s, disables the status line.",
-                        ),
                 ),
         },
 }
@@ -809,12 +697,27 @@ def _paint_overview_leaf( text: str ) -> str:
     return _colour_help_prose( plain )
 
 
+def _choice_spec_for( record: dict ) -> dict:
+    """Prefer co-located ``help_spec``; fall back to central ``_CHOICE_HELP``."""
+    help_spec = record.get( "help_spec" ) or {}
+    if (
+            help_spec.get( "overview" )
+            or help_spec.get( "choice_help" )
+            or help_spec.get( "related" )
+    ):
+        return {
+                "overview": help_spec.get( "overview" ),
+                "choices": help_spec.get( "choice_help" ),
+                "related": help_spec.get( "related" ),
+        }
+    return _CHOICE_HELP.get( record.get( "dest" ) ) or {}
+
+
 def _format_choice_block( record: dict, first: str, carried: str, width: int ) -> list[str]:
     """Nested overview / choices / related tree for enum options."""
     tee, elbow, pipe, gap = storage.glyphs()
     stub = pipe.rstrip()
-    dest = record[ "dest" ]
-    spec = _CHOICE_HELP.get( dest ) or {}
+    spec = _choice_spec_for( record )
     choices = record.get( "choices" ) or ()
     default = record.get( "default" )
     if isinstance( default, ( list, tuple ) ):
@@ -884,7 +787,13 @@ def _format_option_block( record: dict, first: str, carried: str, width: int ) -
     tee, elbow, pipe, gap = storage.glyphs()
     stub = pipe.rstrip()
 
-    if record.get( "choices" ) or record[ "dest" ] in _CHOICE_HELP:
+    help_spec = record.get( "help_spec" ) or {}
+    if (
+            record.get( "choices" )
+            or record[ "dest" ] in _CHOICE_HELP
+            or help_spec.get( "choice_help" )
+            or help_spec.get( "overview" )
+    ):
         return _format_choice_block( record, first, carried, width )
 
     head = as_subdued( first ) + _styled_flag( record )

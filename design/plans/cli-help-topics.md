@@ -264,7 +264,8 @@ Candidate topics (draft — refine when implementing):
 | Topic `develop` (content) | **Done** — location policy + working-copy maintenance |
 | Co-located `help_spec` / `topics=` architecture | **Settled** in this plan |
 | Migrate develop → `help_spec` | **Done** — `location_options` owns topics + help_spec; central maps are fallback only |
-| Migrate output / configure / storage | Todo |
+| Migrate output → `help_spec` | **Done** — includes choice_help for `--quiet-heartbeat`; fixed hyphenated dests in topic |
+| Migrate configure / storage | Todo |
 | More topics (cascade, boost, …) | Todo — on tag-at-register only |
 | Antora topic id alignment | Partial — `cli-reference.adoc` + `dependencies-and-develop.adoc` |
 | Pager / fuzzy match | Todo |
