@@ -33,8 +33,13 @@ def add_to_env( module_name, env, *args ):
 
 
 def add_options( module_name ):
-    import SCons.Script
-    __call_classmethod_for_classes_in_module( 'cuppa', module_name, __package('cuppa'), "add_options", SCons.Script.AddOption )
+    # Route through Cuppa's wrapper so ``topics=`` / ``help_spec`` land in the
+    # structured-help catalog (SCons still receives AddOption underneath).
+    from cuppa.core import options as cuppa_options
+    __call_classmethod_for_classes_in_module(
+            'cuppa', module_name, __package('cuppa'), "add_options",
+            cuppa_options.add_option,
+    )
 
 
 def get_options( module_name, env ):
@@ -118,9 +123,9 @@ def __package( name ):
             filehandle, pathname, description = imp.find_module( name, None )
             try:
                 try:
-                    module = sys.modules[ name ]
+                    sys.modules[ name ]
                 except KeyError:
-                    module = imp.load_module( name, filehandle, pathname, description )
+                    imp.load_module( name, filehandle, pathname, description )
                 package = pathname
             finally:
                 if filehandle:
@@ -129,13 +134,16 @@ def __package( name ):
             pass
 
     except ImportError:
-        import importlib
-        spec = importlib.machinery.BuiltinImporter.find_spec( name )
-        if spec:
-            module = importlib.util.module_from_spec( spec )
-            sys.modules[spec.name] = module
-            spec.loader.exec_module( module )
-            package = spec.parent
+        import importlib.util
+        # ``imp`` is gone on modern Python; prefer the package search path so
+        # ``add_options("variants")`` still finds ``cuppa.variants.*``.
+        spec = importlib.util.find_spec( name )
+        if spec is not None:
+            locations = list( spec.submodule_search_locations or [] )
+            if locations:
+                package = locations[0]
+            elif spec.origin:
+                package = spec.origin
 
     return package
 
@@ -144,16 +152,31 @@ def __call_classmethod_for_classes_in_module( package, name, path, method, *args
 
     module, pathname = try_load_module( package, name, path )
     if module:
+        from os.path import dirname
+        # Packages like ``cuppa.variants`` expose children via ``__all__`` /
+        # ``get_module_list`` without importing them as attributes. Walk those
+        # names explicitly so ``add_options`` still finds ``Dbg`` etc.
+        parent_package = package + "." + name if package else name
+        child_path = dirname( pathname ) if pathname else path
+        for child_name in getattr( module, "__all__", () ) or ():
+            if not isinstance( child_name, str ) or child_name.startswith( "_" ):
+                continue
+            __call_classmethod_for_classes_in_module(
+                    parent_package, child_name, child_path, method, *args, **kwargs
+            )
+
         for member_name in dir( module ):
 
             member = getattr( module, member_name )
 
             if inspect.ismodule( member ):
-                if package:
-                    parent_package = package + "." + name
-                else:
-                    parent_package = name
-                __call_classmethod_for_classes_in_module( parent_package, member_name, pathname, method, *args, **kwargs )
+                # Ignore unrelated imports (e.g. ``import cuppa.modules``).
+                member_file = getattr( member, "__file__", "" ) or ""
+                if child_path and member_file and child_path not in member_file:
+                    continue
+                __call_classmethod_for_classes_in_module(
+                        parent_package, member_name, pathname, method, *args, **kwargs
+                )
 
             elif inspect.isclass( member ):
                 try:

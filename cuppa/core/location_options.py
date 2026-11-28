@@ -35,7 +35,7 @@ def add_location_options( add_option ):
             "--develop",
             dest="develop",
             action="store_true",
-            topics=( "develop", ),
+            topics=( "develop", "build" ),
             topic_order=10,
             help_spec={
                     "prose": (

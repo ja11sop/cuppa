@@ -151,10 +151,14 @@ def _register_option( args, kwargs, *, tip_local: bool ) -> None:
         # Structured help is the source of truth; flat -h is derived.
         kwargs[ "help" ] = flat_help_from_spec( help_spec )
 
-    SCons.Script.AddOption( *args, **kwargs )
     takes_value = _option_takes_separate_value( kwargs )
     flags = _option_strings( args )
     dest = _dest_from_registration( args, kwargs )
+    # Help catalog may register Cuppa options before construct; skip a second
+    # AddOption for the same dest so early ``--help-topic=`` and the project
+    # load do not collide.
+    if not ( dest and dest in _option_catalog ):
+        SCons.Script.AddOption( *args, **kwargs )
     if dest:
         choices = kwargs.get( "choices" )
         _option_catalog[ dest ] = {
@@ -195,6 +199,49 @@ def add_option( *args, **kwargs ):
 def add_tip_option( *args, **kwargs ):
     """Register a tip/project ``cuppa.add_option`` flag (dropped from nest argv)."""
     _register_option( args, kwargs, tip_local=True )
+
+
+def register_help_option(
+        *flags,
+        dest,
+        topics=(),
+        topic_order=None,
+        help_spec=None,
+        metavar=None,
+        choices=None,
+        default=None,
+        action=None,
+        takes_value=False,
+        origin="scons",
+):
+    """Catalog-only option (SCons built-ins, docs without ``AddOption``).
+
+    Same ``help_spec`` / ``topics`` shape as ``add_option``, but does not call
+    SCons. ``origin`` is stored for diagnostics (usually ``\"scons\"``).
+    """
+    dest = str( dest )
+    flag_tuple = tuple( str( flag ) for flag in flags if flag )
+    if not flag_tuple:
+        raise ValueError( "register_help_option requires at least one flag" )
+    spec = _normalize_help_spec( help_spec )
+    topic_tuple = _as_str_tuple( topics )
+    flat_help = flat_help_from_spec( spec ) if spec else ""
+    choice_tuple = tuple( choices ) if choices else None
+    _option_catalog[ dest ] = {
+            "dest": dest,
+            "flags": flag_tuple,
+            "help": flat_help,
+            "metavar": metavar,
+            "action": action,
+            "tip_local": False,
+            "takes_value": bool( takes_value ),
+            "choices": choice_tuple,
+            "default": default,
+            "topics": topic_tuple,
+            "topic_order": topic_order,
+            "help_spec": spec,
+            "origin": origin,
+    }
 
 
 def tip_local_option_flags() -> frozenset[str]:

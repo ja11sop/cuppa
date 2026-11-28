@@ -1,5 +1,4 @@
-
-#          Copyright Jamie Allsop, Jonny Weir 2023
+#          Copyright Jamie Allsop, Jonny Weir 2023-2026
 # Distributed under the Boost Software License, Version 1.0.
 #    (See accompanying file LICENSE_1_0.txt or copy at
 #          http://www.boost.org/LICENSE_1_0.txt)
@@ -19,8 +18,17 @@ class Benchmark:
     @classmethod
     def add_options( cls, add_option ):
         add_option(
-                '--benchmark', dest=cls.name(), action='store_true',
-                help='Execute any build outputs created using the BuildBenchmark() method' )
+                "--benchmark",
+                dest=cls.name(),
+                action="store_true",
+                topics=( "build", ),
+                topic_order=80,
+                help_spec={
+                        "prose": (
+                                "Execute outputs created by BuildBenchmark()."
+                        ),
+                },
+        )
 
 
     @classmethod
@@ -39,12 +47,20 @@ class ForceBenchmark:
     @classmethod
     def add_options( cls, add_option ):
         add_option(
-                '--force-benchmark', dest=cls.name(), action='store_true',
-                help='Execute any build outputs created using the Benchmark() or BuildBenchmark() method even if they do not need to be run' )
+                "--force-benchmark",
+                dest=cls.name(),
+                action="store_true",
+                topics=( "build", ),
+                topic_order=90,
+                help_spec={
+                        "prose": (
+                                "Execute Benchmark() and BuildBenchmark() "
+                                "outputs even when current."
+                        ),
+                },
+        )
 
 
     @classmethod
     def add_to_env( cls, env, add_variant, add_action ):
         add_action( cls.name(), cls() )
-
-

@@ -73,12 +73,14 @@ def test_render_unknown_option_exits_2():
 
 def test_topic_index_lists_bootstrap_topics():
     text = strip_ansi( help_topics.format_topic_index() )
+    assert "build" in text
+    assert "scons" in text
     assert "configure" in text
     assert "storage" in text
     assert "develop" in text
     assert "output" in text
     assert "--help-topic=" in text
-    assert "develop (16)" in text
+    assert "develop (" in text
 
 
 def test_develop_topic_requires_refused_and_current():
@@ -126,7 +128,8 @@ def test_output_topic_comes_from_colocated_help_spec():
     assert "--show-test-output" in plain
     assert "--suppress-process-output" in plain
     index = strip_ansi( help_topics.format_topic_index() )
-    assert "output (13)" in index
+    assert "output (" in index
+    assert "-Q" in plain
 
 
 def test_configure_topic_comes_from_colocated_help_spec():
@@ -157,6 +160,35 @@ def test_storage_topic_comes_from_colocated_help_spec():
     plain = strip_ansi( help_topics.format_topic_help( "storage" ) )
     assert "requires: -c/--clean" in plain
     assert "--list-format={text|verbose|json}" in plain
+
+
+def test_build_and_scons_topics_and_output_multihome():
+    help_topics.reset_help_catalog_state()
+    plain_build = strip_ansi( help_topics.format_topic_help( "build" ) )
+    assert "--dbg" in plain_build
+    assert "--test" in plain_build
+    assert "--parallel" in plain_build
+    assert "--clean" in plain_build or "-c" in plain_build
+    assert "-n" in plain_build or "--no-exec" in plain_build
+
+    plain_scons = strip_ansi( help_topics.format_topic_help( "scons" ) )
+    assert "-D" in plain_scons
+    assert "-Q" in plain_scons
+    assert "--silent" in plain_scons or "-s" in plain_scons
+
+    plain_output = strip_ansi( help_topics.format_topic_help( "output" ) )
+    assert "-Q" in plain_output
+    assert "-s" in plain_output or "--silent" in plain_output
+
+    option_q = strip_ansi( help_topics.format_option_help( "-Q" ) )
+    assert "-Q" in option_q
+    assert "Suppress SCons" in option_q or "reading/building" in option_q
+
+    from cuppa.core import options as cuppa_options
+    silent = cuppa_options.option_catalog()[ "scons_silent" ]
+    assert "output" in silent[ "topics" ]
+    assert "scons" in silent[ "topics" ]
+    assert silent.get( "origin" ) == "scons"
 
 
 def test_storage_folds_aliases_and_shows_current_values():

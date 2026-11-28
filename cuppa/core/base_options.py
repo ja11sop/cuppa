@@ -96,9 +96,20 @@ def add_base_options():
 
     cuppa.core.output_options.add_output_options( add_option )
 
-    add_option( '--offline', dest='offline', action='store_true',
-                            help="Run in offline mode so don't attempt to check the cuppa version or update"
-                                 " remote repositories. Useful for running builds on firewalled machines" )
+    add_option(
+            "--offline",
+            dest="offline",
+            action="store_true",
+            topics=( "build", "develop" ),
+            topic_order=200,
+            help_spec={
+                    "prose": (
+                            "Skip the PyPI version check and remote location "
+                            "updates. Useful for running builds on firewalled "
+                            "machines."
+                    ),
+            },
+    )
 
     add_option( '--info', dest='cuppa_info', action='store_true',
                             help="Print the installed cuppa version and exit without loading the "
@@ -106,19 +117,54 @@ def add_base_options():
                                  "point (works without -D). Use --list-format=json for machine-"
                                  "readable output; --offline skips the PyPI latest-version probe" )
 
-    add_option( '--projects', type='string', nargs=1,
-                            action='callback', callback=cuppa.core.options.list_parser( 'projects' ),
-                            help="Projects to build (alias for scripts)" )
+    add_option(
+            "--projects",
+            type="string",
+            nargs=1,
+            action="callback",
+            callback=cuppa.core.options.list_parser( "projects" ),
+            topics=( "build", ),
+            topic_order=110,
+            help_spec={
+                    "prose": "Alias for --scripts.",
+            },
+    )
 
-    add_option( '--scripts', type='string', nargs=1,
-                            action='callback', callback=cuppa.core.options.list_parser( 'projects' ),
-                            help="Sconscripts to run" )
+    add_option(
+            "--scripts",
+            type="string",
+            nargs=1,
+            action="callback",
+            callback=cuppa.core.options.list_parser( "projects" ),
+            metavar="LIST",
+            topics=( "build", ),
+            topic_order=100,
+            help_spec={
+                    "prose": (
+                            "Limit graph construction to the named, "
+                            "comma-separated sconscripts. Product Import / "
+                            "ImportShared may still widen the set to pull "
+                            "required exporters (unless "
+                            "--strict-sconscript-exports)."
+                    ),
+            },
+    )
 
-    add_option( '--strict-sconscript-exports', dest='strict_sconscript_exports',
-                            action='store_true',
-                            help="Do not widen the sconscript set to satisfy Export/Import "
-                                 "(or ExportShared/ImportShared). Imports must be satisfied by "
-                                 "the scripts already selected via discovery or --scripts" )
+    add_option(
+            "--strict-sconscript-exports",
+            dest="strict_sconscript_exports",
+            action="store_true",
+            topics=( "build", ),
+            topic_order=120,
+            help_spec={
+                    "prose": (
+                            "Do not widen the sconscript set to satisfy "
+                            "Export/Import (or ExportShared/ImportShared). "
+                            "Imports must be satisfied by the scripts already "
+                            "selected via discovery or --scripts."
+                    ),
+            },
+    )
 
     add_option( '--thirdparty', type='string', nargs=1, action='store',
                             dest='thirdparty',
@@ -133,17 +179,44 @@ def add_base_options():
     add_option( '--dump',   dest='dump', action='store_true',
                             help="Dump the default environment and exit" )
 
-    add_option( '--parallel', dest='parallel', nargs='?', type='string',
-                            action='store', const='auto', default=None, metavar='N',
-                            help="Enable parallel builds with Cuppa CPU affinity (leaves cores "
-                                 "free for the OS on larger hosts). Bare --parallel chooses -j "
-                                 "from the affinity-aware CPU count. Pass --parallel=N to keep "
-                                 "that same affinity mask and set the job count to N only "
-                                 "(short form of --parallel --jobs=N; N may oversubscribe). "
-                                 "Do not combine --parallel=N with --jobs / -j. With "
-                                 "--terse-output, Cuppa skips the up-to-date is_up_to_date "
-                                 "lookahead when num_jobs > 1 so large C++ graphs do not "
-                                 "spuriously rebuild — see cuppa CLI building docs" )
+    add_option(
+            "--parallel",
+            dest="parallel",
+            nargs="?",
+            type="string",
+            action="store",
+            const="auto",
+            default=None,
+            metavar="N",
+            topics=( "build", ),
+            topic_order=130,
+            help_spec={
+                    "prose": (
+                            "Enable parallel builds with Cuppa CPU affinity "
+                            "(leaves cores free for the OS on larger hosts). "
+                            "Bare --parallel chooses -j from the "
+                            "affinity-aware CPU count. Pass --parallel=N to "
+                            "keep that same affinity mask and set the job "
+                            "count to N only (short form of --parallel "
+                            "--jobs=N; N may oversubscribe). Do not combine "
+                            "--parallel=N with --jobs / -j. With "
+                            "--terse-output, Cuppa skips the up-to-date "
+                            "is_up_to_date lookahead when num_jobs > 1 so "
+                            "large C++ graphs do not spuriously rebuild."
+                    ),
+                    "related": (
+                            {
+                                    "flag": "--jobs",
+                                    "blurb": (
+                                            "SCons-native job count without "
+                                            "Cuppa affinity; do not combine "
+                                            "with --parallel=N."
+                                    ),
+                            },
+                    ),
+                    "examples": ( "--parallel", "--parallel=4" ),
+            },
+    )
 
     verbosity_choices = ( 'trace', 'debug', 'exception', 'info', 'warn', 'error' )
 

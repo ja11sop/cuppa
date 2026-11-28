@@ -42,13 +42,17 @@ from cuppa.utility.console_report import write_report_lines
 _TOPIC_DESTS = {}
 
 _TOPIC_BLURBS = {
+        "build": "Day-to-day variants, actions, scripts, parallel, and clean",
+        "scons": "Curated SCons built-ins Cuppa documents (catalog-only)",
         "configure": "Project and global configure.conf / ~/.cuppaconfig flags",
         "storage": "Build / dependency roots and local storage maintenance",
         "develop": "Local develop working copies and location branch policy",
         "output": "Transcript, colour, spawn processor, and heartbeat flags",
 }
 
-_TOPIC_ORDER = ( "configure", "storage", "develop", "output" )
+_TOPIC_ORDER = (
+        "build", "scons", "configure", "storage", "develop", "output",
+)
 
 # Effective / usual value shown as ``(current …)`` on the flag line. Prefer this
 # over an "If not specified" leaf when the value is a fixed default (not derived
@@ -108,15 +112,20 @@ def ensure_cuppa_option_catalog() -> None:
 
     Uses real ``AddOption`` when SCons allows it (works outside a project).
     Configure flags register at import; base/storage/output via
-    ``add_base_options``.
+    ``add_base_options``; variants via module registration; curated SCons
+    flags via catalog-only ``scons_help``.
     """
     global _catalog_loaded
     if _catalog_loaded and cuppa_options.option_catalog():
         return
     import cuppa.configure
     from cuppa.core import base_options
+    from cuppa.core import scons_help
+    import cuppa.modules.registration
     cuppa.configure.add_configure_options()
     base_options.add_base_options()
+    cuppa.modules.registration.add_options( "variants" )
+    scons_help.register_scons_help_options()
     _catalog_loaded = True
 
 
@@ -288,17 +297,17 @@ def _related_dests( dest: str ) -> list[str]:
 
 
 def find_option_record( token: str ) -> dict | None:
-    """Resolve ``--offline``, ``offline``, or a unique flag substring."""
+    """Resolve ``--offline``, ``-Q``, ``offline``, or a unique flag substring."""
     ensure_cuppa_option_catalog()
     catalog = cuppa_options.option_catalog()
     key = token.strip()
     if not key:
         return None
-    if key.startswith( "--" ):
+    if key.startswith( "-" ):
         for record in catalog.values():
             if key in ( record.get( "flags" ) or () ):
                 return record
-        if "=" in key:
+        if key.startswith( "--" ) and "=" in key:
             return find_option_record( key.split( "=", 1 )[0] )
         return None
     if key in catalog:
@@ -309,6 +318,15 @@ def find_option_record( token: str ) -> dict | None:
     underscore = key.replace( "-", "_" )
     if underscore in catalog:
         return catalog[ underscore ]
+    # Dest-style lookup for SCons catalog keys (``scons_Q``) is uncommon; try
+    # matching a unique long-opt bare name as before via flag scan.
+    flag = "--" + key
+    matches = [
+            record for record in catalog.values()
+            if flag in ( record.get( "flags" ) or () )
+    ]
+    if len( matches ) == 1:
+        return matches[0]
     return None
 
 

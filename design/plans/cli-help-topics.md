@@ -189,21 +189,52 @@ add_option(
 **Display order:** `topic_order` ascending among tagged flags; fallback dests
 keep their `_TOPIC_DESTS` list order until that family opts in.
 
-Candidate topics (draft — refine when implementing):
+### Settled: `build` vs `common`, and curated `scons`
+
+**Prefer topic id `build`**, aligned with Antora `cli/building.adoc` — variants
+(`--dbg` / `--rel` / `--cov`), post-build actions (`--test` / `--run` /
+`--benchmark` + force-*), `--scripts` / `--projects`, `--parallel`, and the
+SCons execution flags operators use with them (`-c` / `--clean`, `-n`, …).
+
+**Do not ship a separate overlapping `common` membership set.** The old draft
+`common` was a high-frequency soup (`--offline`, `--develop`, output modes,
+`--parallel`) that duplicates `build` / `develop` / `output`. Multi-home the
+cross-cutting Cuppa flags instead (`--offline` in `build` + `develop`,
+`--develop` stays primary in `develop` and may also appear in `build`). If a
+“getting started” view is needed later, make it an index/TOC curated list — not
+a second dest list that drifts from `build`.
+
+**SCons built-ins** are not registered through `AddOption`. Keep a parallel
+module (e.g. `cuppa/core/scons_help.py`) that **catalog-only** registers the
+curated subset Cuppa documents (same `help_spec` / `topics=` shape via
+`register_help_option`). Canonical topic: `scons`. Multi-home into Cuppa topics
+where operators expect them:
+
+| SCons flag | Also in |
+|------------|---------|
+| `-Q`, `-s` / `--silent` | `output` |
+| `-c` / `--clean` | `build` (related to `--deep-clean` in `storage`) |
+| `-n` / `--no-exec`, `-j` / `--jobs` | `build` (jobs related to `--parallel`) |
+| `-D` / `-u` / `-U`, … | `scons` only until a dedicated “invocation” need appears |
+
+Note: quiet silent is **`-s` / `--silent`** (Antora); not a distinct `-S`.
+
+Candidate topics (refined):
 
 | Topic id | Rough contents |
 |----------|----------------|
-| `common` | High-frequency: `--offline`, `--develop`, `--parallel`, output modes, `--info` |
+| `build` | Day-to-day: variants, test/run/benchmark, scripts, parallel; multi-home SCons `-c`/`-n`/… |
+| `scons` | Curated SCons subset (catalog-only); source of truth for those flags’ prose |
 | `configure` | `--show-conf`, `--save-conf`, global twins, `--use-conf`, … |
 | `storage` | roots, list/remove/purge/wipe, `--deep-clean` |
 | `develop` | clone / update / list develop, location branch flags |
+| `output` | Cuppa transcript flags + multi-home `-Q` / `-s` |
+| `dependencies` | Generic dependency inventory / remove / purge patterns (non-Boost) |
+| `boost` | `--boost-*` — first proof of dependency-scoped topic |
+| `packages` | Package consume / publish / latest (name TBD vs `gitlab`) |
 | `cascade` | `--cascade*`, publishers, amend |
-| `output` | `--terse-output`, `-Q`, native, scons-output, heartbeat |
 | `toolchains` | `--toolchains`, archive / identity / stdlib |
-| `boost` | `--boost-*` |
-| `packages` / `gitlab` | package consume / publish / latest |
 | `profiles` | `--cxx-profiles*` |
-| `scons` | Curated SCons subset Cuppa documents |
 | `all` | Everything (compatibility dump) |
 
 ### C. Single-option lookup
@@ -238,14 +269,15 @@ Candidate topics (draft — refine when implementing):
 
 ## Recommended exploration order
 
-1. Spike `__main__` / construct: can we intercept help without breaking SCons? **Done**
-2. Bootstrap topic registry + chrome (central maps OK). **Done**
-3. Decide bare `--help` TOC vs full dump default (product call; CHANGELOG carefully). **Deferred**
-4. **Co-locate `help_spec` / `topics=`** — machinery in `options` + `help_topics`; migrate
-   develop, then output / configure / storage. **In progress**
-5. More topics (cascade, boost, packages) on the new registration path only.
+1. Spike + bootstrap topics + co-located `help_spec`. **Done**
+2. **`scons` catalog-only registry** + topic `build` + multi-home `-Q`/`-s` → `output`,
+   `-c` → `build`. **Done**
+3. Topic `dependencies` (inventory / remove / purge family). **Next**
+4. Topic `boost` — prove dependency-scoped topic tagging.
+5. Topic `packages`, then `cascade`, then `toolchains`.
 6. Align Antora CLI hub with the same topic ids (cross-links both ways).
-7. Optional pager + fuzzy match; optional shared runtime constraint table.
+7. Bare `--help` TOC product call; optional pager / fuzzy; optional shared runtime
+   constraint table.
 
 ## Open questions
 
@@ -253,20 +285,21 @@ Candidate topics (draft — refine when implementing):
 2. Topic id for GitLab package flags: `packages` vs `gitlab` vs split consume/publish?
 3. Tip flags: automatic `project` topic vs `all` only?
 4. When to unify `process_*_options` refusals with `help_spec` edges?
+5. Does `--toolchains` multi-home into `build`, or stay `toolchains`-only with a
+   related leaf from `build`?
 
 ## Progress
 
 | Slice | Status |
 |-------|--------|
 | Problem / design space | Done |
-| Spike intercept + bootstrap topics | **Done** — `configure`, `storage`, `output`; central maps; report chrome |
+| Spike intercept + bootstrap topics | **Done** |
 | Product call on bare `--help` default | Deferred — keep SCons dump |
-| Topic `develop` (content) | **Done** — location policy + working-copy maintenance |
-| Co-located `help_spec` / `topics=` architecture | **Settled** in this plan |
-| Migrate develop → `help_spec` | **Done** — `location_options` owns topics + help_spec; central maps are fallback only |
-| Migrate output → `help_spec` | **Done** — includes choice_help for `--quiet-heartbeat`; fixed hyphenated dests in topic |
-| Migrate configure → `help_spec` | **Done** |
-| Migrate storage → `help_spec` | **Done** — multi-home `--list-format` in `storage` + `develop`; central maps empty |
-| More topics (cascade, boost, …) | Todo — on tag-at-register only |
+| Co-located `help_spec` / `topics=` | **Done** for configure / storage / develop / output |
+| Settled: `build` (not overlapping `common`); curated `scons` | **Settled** |
+| Topic `scons` + `build` + SCons multi-home into output/build | **Done** — `scons_help.py` catalog-only; variants tagged `build`; `-Q`/`-s` in `output` |
+| Topic `dependencies` | Todo |
+| Topic `boost` (dependency-topic proof) | Todo |
+| Topic `packages` → `cascade` → `toolchains` | Todo |
 | Antora topic id alignment | Partial — `cli-reference.adoc` + `dependencies-and-develop.adoc` |
 | Pager / fuzzy match | Todo |
