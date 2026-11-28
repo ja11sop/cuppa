@@ -34,6 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- ``--remove-settings`` / ``--remove-global-settings`` accept CLI names
+  (``terse-output``, ``--terse-output``) as well as file keys
+  (``terse_output``), matching the ``--save-conf`` mental model. Metavar is
+  ``FLAG_LIST``; file keys remain the advanced form.
+
 - ``--parallel`` help and Antora ``cli/building.adoc`` note the (now fixed)
   terse + multi-job spurious-rebuild class and point at SCons
   ``--implicit-cache`` / ``--implicit-deps-changed`` as optional tools

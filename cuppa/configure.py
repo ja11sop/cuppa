@@ -45,13 +45,22 @@ def add_configure_options():
     add_option( '--update-global-conf', dest='update_global_conf', action='store_true',
                                help='Update the global configuration file with the current command-line' )
 
-    add_option( '--remove-settings', type='string', nargs=1,
+    add_option( '--remove-settings', type='string', nargs=1, metavar='FLAG_LIST',
                                action='callback', callback=cuppa.core.options.list_parser( 'remove_settings' ),
-                               help='Remove the listed settings from the configuration file' )
+                               help='Remove flags from the project configure.conf. FLAG_LIST is a '
+                                    'comma-separated list of CLI names (e.g. terse-output or '
+                                    '--terse-output), matching how --save-conf records them. '
+                                    'File keys (e.g. terse_output) also work. Inspect with '
+                                    '--show-conf' )
 
     add_option( '--remove-global-settings', type='string', nargs=1,
+                               metavar='FLAG_LIST',
                                action='callback', callback=cuppa.core.options.list_parser( 'remove_global_settings' ),
-                               help='Remove the listed settings from the global configuration file' )
+                               help='Remove flags from ~/.cuppaconfig. FLAG_LIST is a '
+                                    'comma-separated list of CLI names (e.g. terse-output or '
+                                    '--terse-output), matching how --save-conf records them. '
+                                    'File keys (e.g. terse_output) also work. Inspect with '
+                                    '--show-global-conf' )
 
     add_option( '--clear-conf', dest='clear_conf', action='store_true',
                                help='Clear the configuration file' )
@@ -60,9 +69,9 @@ def add_configure_options():
                                help='Clear the global configuration file' )
 
     add_option( '--use-conf', dest='use_conf', action='store',
-                               type='string', nargs=1,
-                               help='Read and write this configuration file path instead of the '
-                                    'project configure.conf' )
+                               type='string', nargs=1, metavar='CONFIGURATION_PATH',
+                               help='Read and write CONFIGURATION_PATH instead of the project '
+                                    'configure.conf' )
 
 
 add_configure_options()
@@ -343,9 +352,12 @@ class Configure(object):
         initial_option_count = len(self._loaded_options)
         logger.info( "Remove settings requested for the following options {}".format( remove_options ) )
         for setting in remove_options:
-            if setting in self._loaded_options:
-                del self._loaded_options[setting]
-                logger.info( "Removing option [{}] as requested".format( as_notice( "--" + setting ) ) )
+            key = cuppa.core.options.resolve_conf_setting_key(
+                    setting, known_keys=self._loaded_options
+            )
+            if key in self._loaded_options:
+                del self._loaded_options[key]
+                logger.info( "Removing option [{}] as requested".format( as_notice( key ) ) )
         if initial_option_count != len(self._loaded_options):
             self._update_conf( conf_path )
 

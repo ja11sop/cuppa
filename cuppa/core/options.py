@@ -136,6 +136,48 @@ def command_line_option( option ):
     return value
 
 
+def resolve_conf_setting_key( token, known_keys=None ):
+    """Map a ``--remove-settings`` token to the configure.conf dest key.
+
+    Accepts the same shapes operators use with ``--save-conf``: long-opt
+    spellings (``terse-output``, ``--terse-output``) and, for advanced use
+    when inspecting a file, dest keys (``terse_output``, or hyphenated
+    dests such as ``show-test-output``). Catalog flag→dest wins when the
+    option is registered; otherwise exact and hyphen/underscore variants
+    are tried against ``known_keys`` (typically loaded conf keys).
+    """
+    raw = ( token or "" ).strip()
+    if not raw:
+        return raw
+
+    known = set( known_keys or () )
+    bare = raw[2:] if raw.startswith( "--" ) else raw
+    flag = "--" + bare
+
+    for candidate in ( raw, bare ):
+        if candidate in known or candidate in _option_catalog:
+            return candidate
+
+    for dest, record in _option_catalog.items():
+        if flag in record.get( "flags", () ):
+            return dest
+
+    variants = []
+    if "-" in bare:
+        variants.append( bare.replace( "-", "_" ) )
+    if "_" in bare:
+        variants.append( bare.replace( "_", "-" ) )
+    for candidate in variants:
+        if candidate in known or candidate in _option_catalog:
+            return candidate
+        alt_flag = "--" + candidate
+        for dest, record in _option_catalog.items():
+            if alt_flag in record.get( "flags", () ):
+                return dest
+
+    return bare
+
+
 class list_parser(object):
 
     def __init__( self, attribute ):

@@ -125,7 +125,7 @@ _OPTION_RELATED = {
         ),
 }
 
-# Structured non-choice leaves: requires before prose, refused with after.
+# Structured non-choice leaves: requires → prose → example(s) → refused with.
 # When present, replaces free-form help splitting for topic / option pages.
 # Spawn-processor consumers refused by --raw-output / --scons-output (and the
 # reverse). Keep both directions in sync with process_output_options().
@@ -135,6 +135,38 @@ _PROCESSOR_REFUSED_BY_BACKEND = (
 _BACKEND_REFUSED_BY_PROCESSOR = ( "--raw-output", "--scons-output" )
 
 _OPTION_STRUCTURE = {
+        "remove_settings": {
+                "prose": (
+                        "Remove flags from the project configure.conf. "
+                        "FLAG_LIST is a comma-separated list of CLI names "
+                        "(e.g. terse-output or --terse-output), matching how "
+                        "--save-conf records them. File keys (e.g. "
+                        "terse_output) also work. Inspect with --show-conf."
+                ),
+                "examples": (
+                        "--remove-settings=terse-output,native-output",
+                ),
+        },
+        "remove_global_settings": {
+                "prose": (
+                        "Remove flags from ~/.cuppaconfig. FLAG_LIST is a "
+                        "comma-separated list of CLI names (e.g. "
+                        "terse-output or --terse-output), matching how "
+                        "--save-conf records them. File keys (e.g. "
+                        "terse_output) also work. Inspect with "
+                        "--show-global-conf."
+                ),
+                "examples": (
+                        "--remove-global-settings=terse-output,native-output",
+                ),
+        },
+        "use_conf": {
+                "prose": (
+                        "Read and write CONFIGURATION_PATH instead of the "
+                        "project configure.conf."
+                ),
+                "examples": ( "--use-conf=_cuppa/configure.conf", ),
+        },
         "raw_output": {
                 "prose": (
                         "Disable Cuppa colour and do not install the spawn "
@@ -528,7 +560,7 @@ def _join_flag_list( flags ) -> str:
 
 
 def _leaves_from_structure( spec: dict ) -> list[tuple[str, str]]:
-    """``requires`` → ``prose`` → ``refused with`` leaf order."""
+    """``requires`` → ``prose`` → ``example`` → ``refused with`` leaf order."""
     leaves = []
     requires = spec.get( "requires" ) or ()
     if requires:
@@ -538,6 +570,8 @@ def _leaves_from_structure( spec: dict ) -> list[tuple[str, str]]:
     prose = spec.get( "prose" )
     if prose:
         leaves.append( ( "prose", prose ) )
+    for example in spec.get( "examples" ) or ():
+        leaves.append( ( "example", "example: " + example ) )
     refused = spec.get( "refused_with" ) or ()
     if refused:
         leaves.append(
@@ -599,6 +633,15 @@ def _paint_requires_leaf( text: str ) -> str:
 
 def _paint_refused_leaf( text: str ) -> str:
     return _paint_labeled_constraint( text, "refused with" )
+
+
+def _paint_example_leaf( text: str ) -> str:
+    """Muted ``example:`` label; example command in info ink for copy-paste."""
+    plain = strip_ansi( text )
+    if plain.lower().startswith( "example:" ):
+        rest = plain.split( ":", 1 )[1].lstrip()
+        return as_subdued( "example: " ) + as_info( rest )
+    return as_info( plain )
 
 def _as_muted_bold( text: str ) -> str:
     """Muted ink with bold — related headings and related flag names."""
@@ -837,6 +880,8 @@ def _format_option_block( record: dict, first: str, carried: str, width: int ) -
                 paint = _paint_requires_leaf
             elif leaf_kind == "refused":
                 paint = _paint_refused_leaf
+            elif leaf_kind == "example":
+                paint = _paint_example_leaf
             else:
                 paint = _colour_help_prose
             storage.append_tree_prose(

@@ -170,3 +170,42 @@ def test_remove_settings_updates_conf(tmp_path, monkeypatch):
     assert conf._loaded_options["rel"] is True
     assert updated == [str(conf_path)]
     assert "rel = True" in conf_path.read_text(encoding="utf-8")
+
+
+def test_remove_settings_accepts_cli_flag_spellings(tmp_path, monkeypatch):
+    from cuppa.core import options as cuppa_options
+
+    cuppa_options.reset_option_catalog()
+    monkeypatch.setattr(cuppa_options.SCons.Script, "AddOption", lambda *a, **k: None)
+    cuppa_options.add_option(
+            "--terse-output", dest="terse_output", action="store_true", help="terse"
+    )
+    cuppa_options.add_option(
+            "--native-output", dest="native_output", action="store_true", help="native"
+    )
+    cuppa_options.add_option(
+            "--show-test-output",
+            dest="show-test-output",
+            action="store_true",
+            help="tests",
+    )
+
+    conf, _env = _configure(tmp_path)
+    conf_path = tmp_path / "configure.conf"
+    conf._loaded_options = {
+            "terse_output": True,
+            "native_output": True,
+            "show-test-output": True,
+            "offline": True,
+    }
+    monkeypatch.setattr(conf, "_update_conf", lambda path: None)
+
+    conf._remove_settings(
+            str(conf_path),
+            ["terse-output", "--native-output", "show_test_output", "offline"],
+    )
+    assert "terse_output" not in conf._loaded_options
+    assert "native_output" not in conf._loaded_options
+    assert "show-test-output" not in conf._loaded_options
+    assert "offline" not in conf._loaded_options
+    cuppa_options.reset_option_catalog()

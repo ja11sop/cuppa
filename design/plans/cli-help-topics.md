@@ -102,6 +102,11 @@ enforced). Wrap via shared `storage.append_tree_prose` (same plain-branch +
   (not a free-form `=STYLE` metavar).
 - Constraint leaves: muted `requires:` before prose; muted `refused with:`
   after prose (flags in the body keep normal help colour).
+- Optional muted `example:` leaf after prose (example command in info ink).
+- Prefer honest metavars (`CONFIGURATION_PATH`, `FLAG_LIST`) over dest-derived
+  names (`USE_CONF`, `REMOVE_SETTINGS`). `--remove-settings` accepts CLI names
+  (`terse-output`, `--terse-output`) as the primary form — same mental model as
+  `--save-conf` — and file keys (`terse_output`) as the advanced form.
 
 ### B. Group / topic model
 

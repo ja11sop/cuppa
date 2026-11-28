@@ -248,6 +248,22 @@ def test_quiet_heartbeat_choice_union():
     assert "STYLE" not in plain.split( "--quiet-heartbeat", 1 )[1][ :80 ]
 
 
+def test_configure_metavars_and_example_leaves():
+    plain = strip_ansi( help_topics.format_topic_help( "configure" ) )
+    assert "--use-conf=CONFIGURATION_PATH" in plain
+    assert "--remove-settings=FLAG_LIST" in plain
+    assert "--remove-global-settings=FLAG_LIST" in plain
+    assert "USE_CONF" not in plain
+    assert "REMOVE_SETTINGS" not in plain
+    assert "KEY_LIST" not in plain
+    assert "comma-separated list of CLI names" in plain
+    assert "matching how --save-conf records them" in plain
+    assert "terse_output" in plain
+    assert "also work" in plain
+    assert "example: --remove-settings=terse-output,native-output" in plain
+    assert "example: --use-conf=_cuppa/configure.conf" in plain
+
+
 def test_help_cache_root_redirects_to_downloads():
     plain = strip_ansi( help_topics.format_option_help( "--cache-root" ) )
     assert "--downloads-root" in plain
