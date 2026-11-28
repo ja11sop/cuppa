@@ -302,9 +302,11 @@ def main():
     )
     from cuppa.core.help_topics import (
             argv_for_sconstruct_help,
+            argv_wants_scons_flat_help,
             help_needs_sconstruct,
             parse_help_argv,
             render_help_request,
+            write_scons_help_discoverability_trailer,
     )
     args = sys.argv[1:]
     if argv_wants_info( args ):
@@ -325,7 +327,11 @@ def main():
             sys.argv = [ sys.argv[0] ] + args
             sys.exit( run_scons( args ) )
         sys.exit( render_help_request( kind, payload ) )
-    sys.exit( run_scons( args ) )
+    code = run_scons( args )
+    # Piggyback on SCons' flat dump: coloured pointer to structured help.
+    if argv_wants_scons_flat_help( args ):
+        write_scons_help_discoverability_trailer()
+    sys.exit( code )
 
 
 if __name__ == "__main__":

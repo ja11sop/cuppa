@@ -317,8 +317,9 @@ remain for weaker adjacency.
     for location + GitLab package option factories; tip packages still need
     SConstruct load to appear (same as `project`).
 12. Nested `cuppa help` index + topic `plugins`. **Done**
-13. Align Antora CLI hub with the same topic ids (cross-links both ways).
-14. Bare `--help` TOC product call; optional pager / fuzzy; optional shared runtime
+13. Discoverability hooks: `--info` tip + SCons flat `-h` trailer. **Done**
+14. Align Antora CLI hub with the same topic ids (cross-links both ways).
+15. Bare `--help` TOC product call; optional pager / fuzzy; optional shared runtime
     constraint table.
 
 ## Open questions
@@ -357,5 +358,7 @@ remain for weaker adjacency.
 | Dependency auto-topic (location / package name → topic; index discovers) | **Done** — `build_with_location` + GitLab package factory `topics=(name,)` |
 | Nested index + topic `plugins` (`all` → `core` / `plugins`, `project`) | **Done** |
 | Bare `cuppa help` index loads SConstruct; omit `project` if no tip context | **Done** |
+| Dig-in footer on index (`cuppa help {TOPIC\|FLAG}`) | **Done** |
+| Discoverability: `--info` + SCons `-h` trailer → `cuppa help` | **Done** |
 | Antora topic id alignment | Partial — `cli-reference.adoc` + `dependencies-and-develop.adoc` |
 | Pager / fuzzy match | Todo |

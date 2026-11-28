@@ -228,6 +228,19 @@ def test_plugins_topic_unions_plugin_flags( monkeypatch ):
     help_topics.reset_help_catalog_state()
 
 
+def test_argv_wants_scons_flat_help_and_trailer():
+    assert help_topics.argv_wants_scons_flat_help( [ "-h" ] )
+    assert help_topics.argv_wants_scons_flat_help( [ "-D", "--help" ] )
+    assert not help_topics.argv_wants_scons_flat_help( [ "--help-topic=" ] )
+    assert not help_topics.argv_wants_scons_flat_help( [ "--help-topic=output" ] )
+    assert not help_topics.argv_wants_scons_flat_help( [ "help" ] )
+    plain = strip_ansi( help_topics.format_scons_help_discoverability_trailer() )
+    assert plain.lstrip().startswith( "help:" )
+    assert "cuppa help" in plain
+    assert "cuppa --help-topic=" in plain
+    assert "grouped Cuppa topics" in plain
+
+
 def test_help_needs_sconstruct_and_argv_rewrite( tmp_path, monkeypatch ):
     assert help_topics.help_needs_sconstruct( "topic", "project" )
     assert not help_topics.help_needs_sconstruct( "topic", "build" )

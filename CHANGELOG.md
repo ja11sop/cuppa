@@ -36,7 +36,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ``project`` (flag count only). Bare index and ``project`` load the
   SConstruct with ``-D`` when findable so tip counts are honest; outside a
   project the early catalog omits the ``project`` node. Location and GitLab
-  package factories auto-tag ``topics=(<name>,)``. ``topics=`` /
+  package factories auto-tag ``topics=(<name>,)``. ``cuppa --info`` (text)
+  and the end of SCons' flat ``-h`` / ``--help`` dump point at
+  ``cuppa help`` / ``--help-topic=`` for discoverability. ``topics=`` /
   ``help_spec=`` are documented under Extending cuppa. Bare ``cuppa --help`` /
   ``-h`` still use SCons' flat dump after ``-D``. Plan:
   ``design/plans/cli-help-topics.md``.

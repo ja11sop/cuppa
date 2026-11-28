@@ -135,7 +135,9 @@ def add_base_options():
                             "running a build. Prefer the cuppa entry point "
                             "(works without -D). Use --list-format=json for "
                             "machine-readable output; --offline skips the "
-                            "PyPI latest-version probe."
+                            "PyPI latest-version probe. Text mode also "
+                            "points at cuppa help / --help-topic= for "
+                            "structured topic help."
                     ),
             },
     )

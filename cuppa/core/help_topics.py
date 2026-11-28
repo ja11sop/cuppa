@@ -1394,3 +1394,43 @@ def render_help_request( kind, payload, out=None, width: int = 78 ) -> int:
 
 def argv_requests_structured_help( argv ) -> bool:
     return parse_help_argv( argv ) is not None
+
+
+def argv_wants_scons_flat_help( argv ) -> bool:
+    """True for bare SCons ``-h`` / ``--help`` (not ``--help-topic``)."""
+    for arg in argv or ():
+        if arg in ( "-h", "--help" ):
+            return True
+    return False
+
+
+def format_scons_help_discoverability_trailer() -> str:
+    """Short coloured pointer after SCons' flat ``-h`` / ``--help`` dump."""
+    return (
+            "\n"
+            + _help_title(
+                    as_subdued( "For grouped Cuppa topics and flags, try " )
+                    + as_emphasised( as_info( "cuppa help" ) )
+                    + as_subdued( " or " )
+                    + as_emphasised( as_info( "cuppa --help-topic=" ) )
+                    + as_subdued( "." )
+            )
+            + "\n"
+    )
+
+
+def write_scons_help_discoverability_trailer( out=None ) -> None:
+    """Append the flat-help trailer; restore colour latch afterwards."""
+    if out is None:
+        import sys
+        out = sys.stdout
+    was_colour = colouriser.use_colour
+    colouriser.enable()
+    try:
+        out.write( format_scons_help_discoverability_trailer() )
+        try:
+            out.flush()
+        except Exception:
+            pass
+    finally:
+        colouriser.use_colour = was_colour

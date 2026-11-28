@@ -103,7 +103,9 @@ cuppa -D -h
 ----
 
 The `-D` option finds the top-level `SConstruct` and evaluates the project before `-h` prints its
-registered help.
+registered help. Cuppa then appends a short coloured pointer to `cuppa help` /
+`--help-topic=` so the flat dump still discovers structured help. `cuppa --info`
+(text mode) prints the same pointer under the version line.
 
 == Common use cases
 
