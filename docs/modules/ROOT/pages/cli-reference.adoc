@@ -75,17 +75,20 @@ omitted. The index nests:
   `toolchains`, `cxx-modules`, `cxx-profiles`, `reports`)
   **└** `plugins` — named dependency / profile / method plugin topics
   (`boost`, auto-tagged location/package names such as `quince`, …)
-* `project` — tip `cuppa.add_option` **count** + blurb (sibling of `all`);
-  tip-constructed location / package dependency topics nest underneath
-  (for example `baa`, `fmtlib_fmt` — `cuppa help <name>`)
+* `project` — tip-side flag **count** (sibling of `all`)
+  **├** `project-local` — tip `cuppa.add_option` flags (when any)
+  **└** `project-dependencies` — tip-constructed location / package
+  dependency topics (for example `baa`, `fmtlib_fmt` — `cuppa help <name>`)
 
 `cuppa help core`, `cuppa help plugins`, and `cuppa help all` dump the matching
 flag unions without needing the tip. Curated SCons flags (for example `-Q`,
 `-c`) live under `scons` and multi-home into `output` / `build` where useful.
 
 `cuppa help project` / `--help-topic=project` use the same `-D` load path,
-print the tip topic, and exit. Without `help_spec=` you still get the flat
-`help=` one-liner; pass `help_spec=` / `topics=` to enrich chrome — see
+dump tip-local ∪ tip-dependency flags, and exit. Dig into
+`project-local` or `project-dependencies` (or a named tip dep) for a narrower
+dump. Without `help_spec=` you still get the flat `help=` one-liner; pass
+`help_spec=` / `topics=` to enrich chrome — see
 xref:extending.adoc#structured-cli-help[Structured CLI help for options].
 Location and GitLab package factories auto-tag `topics=(<name>,)`.
 

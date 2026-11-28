@@ -241,8 +241,10 @@ Candidate topics (refined):
 | `reports` | `--reports-*` link style and host lists; Profiles report flags multi-home here |
 | `core` | Cuppa family allowlist dump; index nests families under it |
 | `plugins` | Named plugin topics dump (`boost`, auto-tagged deps/profiles); index nest |
-| `project` | Tip `cuppa.add_option` (sibling of `all` in the index) |
-| `all` | `core` ∪ `plugins` (excludes `project`); index root nest |
+| `project` | Tip-side union: `project-local` ∪ `project-dependencies` (sibling of `all`) |
+| `project-local` | Tip `cuppa.add_option` flags; index child of `project` when any |
+| `project-dependencies` | Tip-constructed location/package flags; nests named tip deps |
+| `all` | `core` ∪ `plugins` (excludes tip-side); index root nest |
 
 ### Settled: `cxx-modules` and `cxx-profiles` (not one umbrella `cxx`)
 
@@ -326,9 +328,11 @@ remain for weaker adjacency.
 
 1. Should bare `--help` change once topics feel complete, or stay SCons dump?
 2. Topic id for GitLab package flags: `packages` vs `gitlab` vs split consume/publish?
-3. ~~Tip flags: automatic `project` topic vs `all` only?~~ **Settled:** tip flags
-   always include `project` (may multi-home). Macros: `core`, `plugins`,
-   `project`, `all`. Index nests `all` → `core` / `plugins`, then `project`.
+3. ~~Tip flags: automatic `project` topic vs `all` only?~~ **Settled:** tip
+   flags always include `project-local` (may multi-home). Macros: `core`,
+   `plugins`, `project`, `project-local`, `project-dependencies`, `all`.
+   Index nests `all` → `core` / `plugins`, then `project` →
+   `project-local` / `project-dependencies` → named tip deps.
 4. When to unify `process_*_options` refusals with `help_spec` edges?
 5. ~~Does `--toolchains` multi-home into `build`?~~ **Settled:** yes, with `--stdcpp`.
 6. ~~Dialect / Clang / limit multi-home into cxx topics?~~ **Settled:** yes where
@@ -361,5 +365,6 @@ remain for weaker adjacency.
 | Dig-in footer on index (`cuppa help {TOPIC\|FLAG}`) | **Done** |
 | Discoverability: `--info` + SCons `-h` trailer → `cuppa help` | **Done** |
 | Tip location/package topics nest under `project` (name = dep id) | **Done** |
+| `project` → `project-local` / `project-dependencies` nest + union dump | **Done** |
 | Antora topic id alignment | Partial — `cli-reference.adoc` + `dependencies-and-develop.adoc` |
 | Pager / fuzzy match | Todo |

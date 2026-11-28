@@ -30,10 +30,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   also in ``cxx-modules`` and ``cxx-profiles``. Verbosity / env propagation /
   runners live under ``output``. Macro topics: ``core`` (Cuppa families),
   ``plugins`` (named dependency / profile / method plugin topics such as
-  ``boost`` and ``quince``), ``project`` (tip ``cuppa.add_option``; loads the
-  SConstruct with ``-D`` then exits), and ``all`` (core and plugins). The bare
+  ``boost`` and ``quince``), ``project`` (tip-side union; loads the
+  SConstruct with ``-D`` then exits), ``project-local`` (tip
+  ``cuppa.add_option``), ``project-dependencies`` (tip-constructed location /
+  package flags), and ``all`` (core and plugins; excludes tip-side). The bare
   ``cuppa help`` index nests ``all`` → ``core`` / ``plugins``, then
-  ``project`` (flag count only). Bare index and ``project`` load the
+  ``project`` → ``project-local`` / ``project-dependencies`` → named tip deps
+  (flag counts throughout). Bare index and project topics load the
   SConstruct with ``-D`` when findable so tip counts are honest; outside a
   project the early catalog omits the ``project`` node. Location and GitLab
   package factories auto-tag ``topics=(<name>,)``. ``cuppa --info`` (text)
@@ -41,13 +44,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ``cuppa help`` / ``cuppa help {TOPIC|FLAG}`` for discoverability.
   Tip/package ``add_options`` routes through Cuppa's wrapper so ``topics=``
   never reaches SCons ``AddOption``. Tip-constructed location / package
-  dependencies nest under ``project`` as named topics (``cuppa help baa``,
-  ``cuppa help fmtlib_fmt``); bundled modules such as Quince stay under
-  ``plugins``. Location / GitLab package flags use semantic metavars
-  (``VERSION``, ``REGISTRY_URL``, ``DEVELOP_PATH``, …) instead of dest-derived
-  names. ``topics=`` / ``help_spec=`` are documented under Extending cuppa.
-  Bare ``cuppa --help`` / ``-h`` still use SCons' flat dump after ``-D``.
-  Plan: ``design/plans/cli-help-topics.md``.
+  dependencies nest under ``project-dependencies`` as named topics
+  (``cuppa help baa``, ``cuppa help fmtlib_fmt``); bundled modules such as
+  Quince stay under ``plugins``. Location / GitLab package flags use
+  semantic metavars (``VERSION``, ``REGISTRY_URL``, ``DEVELOP_PATH``, …)
+  instead of dest-derived names. ``topics=`` / ``help_spec=`` are documented
+  under Extending cuppa. Bare ``cuppa --help`` / ``-h`` still use SCons'
+  flat dump after ``-D``. Plan: ``design/plans/cli-help-topics.md``.
 
 - ``StagePackageLibraries`` / ``CollectPackageLibraries`` copy Cuppa package
   shared libraries next to tip programs (sibling ``lib/``; Windows: beside the

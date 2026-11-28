@@ -243,6 +243,8 @@ def test_argv_wants_scons_flat_help_and_trailer():
 
 def test_help_needs_sconstruct_and_argv_rewrite( tmp_path, monkeypatch ):
     assert help_topics.help_needs_sconstruct( "topic", "project" )
+    assert help_topics.help_needs_sconstruct( "topic", "project-local" )
+    assert help_topics.help_needs_sconstruct( "topic", "project-dependencies" )
     assert not help_topics.help_needs_sconstruct( "topic", "build" )
     assert not help_topics.help_needs_sconstruct( "topic", "core" )
     assert not help_topics.help_needs_sconstruct( "topic", "plugins" )
@@ -298,7 +300,10 @@ def test_index_shows_project_count_after_tip_context( monkeypatch ):
     help_topics.note_tip_help_context()
     text = strip_ansi( help_topics.format_topic_index() )
     assert "project (1)" in text
+    assert "project-local (1)" in text
+    assert "project-dependencies" not in text
     assert text.index( "all (" ) < text.index( "project (1)" )
+    assert text.index( "project (1)" ) < text.index( "project-local (1)" )
     cuppa_options.reset_tip_local_options()
     help_topics.reset_help_catalog_state()
 
@@ -348,14 +353,27 @@ def test_tip_dependency_topics_nest_under_project( monkeypatch ):
     help_topics.note_tip_help_context()
     index = strip_ansi( help_topics.format_topic_index() )
     assert "project (" in index
+    assert "project-dependencies (" in index
+    assert "project-local (" not in index  # no tip cuppa.add_option in this case
     project_at = index.index( "project (" )
-    assert index.index( "moo (" ) > project_at
-    assert index.index( "fmtlib_fmt (" ) > project_at
-    # Tip deps nest under project, not under plugins.
+    deps_at = index.index( "project-dependencies (" )
+    assert deps_at > project_at
+    assert index.index( "moo (" ) > deps_at
+    assert index.index( "fmtlib_fmt (" ) > deps_at
+    # Tip deps nest under project-dependencies, not under plugins.
     plugins_at = index.index( "plugins (" )
     assert plugins_at < project_at
     assert "Location dependency flags" in index
     assert "GitLab package dependency flags" in index
+    plain_project = strip_ansi( help_topics.format_topic_help( "project" ) )
+    assert "--moo-develop" in plain_project
+    assert "--fmtlib_fmt-gitlab-version" in plain_project
+    plain_deps = strip_ansi(
+            help_topics.format_topic_help( "project-dependencies" )
+    )
+    assert "--moo-develop" in plain_deps
+    assert "--fmtlib_fmt-gitlab-version" in plain_deps
+    assert help_topics.help_needs_sconstruct( "topic", "project-dependencies" )
     help_topics.reset_help_catalog_state()
     _reset_registered_package_options_for_tests()
 
@@ -518,6 +536,7 @@ def test_project_topic_empty_guidance_and_tip_membership( monkeypatch ):
     assert "No tip options registered in this project" in empty
     assert "cuppa.add_option" in empty
     assert "help_spec=" in empty
+    assert "project-local" in empty
 
     from cuppa.core import options as cuppa_options
     cuppa_options.reset_tip_local_options()
@@ -541,15 +560,19 @@ def test_project_topic_empty_guidance_and_tip_membership( monkeypatch ):
             },
     )
     catalog = cuppa_options.option_catalog()
-    assert catalog[ "acme_feature" ][ "topics" ] == ( "project", )
+    assert catalog[ "acme_feature" ][ "topics" ] == ( "project-local", )
     assert catalog[ "acme_feature" ][ "tip_local" ] is True
-    assert "project" in catalog[ "acme_stage" ][ "topics" ]
+    assert "project-local" in catalog[ "acme_stage" ][ "topics" ]
     assert "build" in catalog[ "acme_stage" ][ "topics" ]
     plain = strip_ansi( help_topics.format_topic_help( "project" ) )
     assert "--acme-feature" in plain
     assert "Enable the Acme widget path." in plain
     assert "--acme-stage" in plain
     assert "requires: --acme-feature" in plain
+    plain_local = strip_ansi( help_topics.format_topic_help( "project-local" ) )
+    assert "--acme-feature" in plain_local
+    assert "--acme-stage" in plain_local
+    assert help_topics.help_needs_sconstruct( "topic", "project-local" )
     cuppa_options.reset_tip_local_options()
     help_topics.reset_help_catalog_state()
 

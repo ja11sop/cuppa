@@ -87,7 +87,7 @@ def test_add_option_stores_help_spec_and_synthesizes_flat_help( monkeypatch ):
     cuppa_options.reset_option_catalog()
 
 
-def test_tip_option_defaults_to_project_topic( monkeypatch ):
+def test_tip_option_defaults_to_project_local_topic( monkeypatch ):
     cuppa_options.reset_option_catalog()
     cuppa_options.reset_tip_local_options()
     monkeypatch.setattr( cuppa_options.SCons.Script, "AddOption", lambda *a, **k: None )
@@ -98,7 +98,7 @@ def test_tip_option_defaults_to_project_topic( monkeypatch ):
             help="tip",
     )
     record = cuppa_options.option_catalog()[ "tip_only" ]
-    assert record[ "topics" ] == ( "project", )
+    assert record[ "topics" ] == ( "project-local", )
     assert record[ "tip_local" ] is True
     cuppa_options.reset_option_catalog()
     cuppa_options.reset_tip_local_options()

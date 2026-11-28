@@ -69,8 +69,14 @@ _TOPIC_BLURBS = {
                 "(excludes tip project options)"
         ),
         "project": (
-                "Tip cuppa.add_option flags; nested topics are tip-constructed "
-                "location / package dependencies"
+                "Tip-side flags: project-local cuppa.add_option and "
+                "tip-constructed location / package dependencies"
+        ),
+        "project-local": (
+                "Tip cuppa.add_option flags registered in this project"
+        ),
+        "project-dependencies": (
+                "Tip-constructed location / package dependency flags"
         ),
         "all": (
                 "Every non-tip catalog flag (core and plugins; excludes tip "
@@ -100,7 +106,19 @@ _CORE_FAMILY_TOPICS = frozenset( _CORE_FAMILY_ORDER )
 _PLUGIN_STATIC_TOPICS = ( "boost", )
 
 # Addressable macros (flat known-topic list; index nests them).
-_MACRO_TOPICS = ( "core", "plugins", "project", "all" )
+_MACRO_TOPICS = (
+        "core",
+        "plugins",
+        "project",
+        "project-local",
+        "project-dependencies",
+        "all",
+)
+_PROJECT_LOAD_TOPICS = frozenset( (
+        "project",
+        "project-local",
+        "project-dependencies",
+) )
 
 # Flat static membership for discovery (families + static plugins + macros).
 _TOPIC_ORDER = _CORE_FAMILY_ORDER + _PLUGIN_STATIC_TOPICS + _MACRO_TOPICS
@@ -367,12 +385,13 @@ def _records_for_topic( topic: str ) -> list[dict]:
                 _primary_flag( record ),
         )
 
-    # Macro dumps (deduped by dest). Tip ``project`` flags stay on
-    # ``--help-topic=project`` only.
+    # Macro dumps (deduped by dest). Tip-side flags stay under ``project`` /
+    # ``project-local`` / ``project-dependencies`` (excluded from ``all``).
     if topic == "all":
         records = [
                 record for record in catalog.values()
                 if not record.get( "tip_local" )
+                and not record.get( "tip_dependency" )
         ]
         records.sort( key=sort_key )
         return records
@@ -387,6 +406,27 @@ def _records_for_topic( topic: str ) -> list[dict]:
         records = [
                 record for record in catalog.values()
                 if _is_plugins_record( record )
+        ]
+        records.sort( key=sort_key )
+        return records
+    if topic == "project":
+        records = [
+                record for record in catalog.values()
+                if record.get( "tip_local" ) or record.get( "tip_dependency" )
+        ]
+        records.sort( key=sort_key )
+        return records
+    if topic == "project-local":
+        records = [
+                record for record in catalog.values()
+                if record.get( "tip_local" )
+        ]
+        records.sort( key=sort_key )
+        return records
+    if topic == "project-dependencies":
+        records = [
+                record for record in catalog.values()
+                if record.get( "tip_dependency" )
         ]
         records.sort( key=sort_key )
         return records
@@ -442,7 +482,7 @@ def _discovered_plugin_topics() -> tuple[str, ...]:
 
 
 def tip_dependency_topic_ids() -> tuple[str, ...]:
-    """Tip-constructed location/package topic ids (nest under ``project``)."""
+    """Tip-constructed location/package topic ids under ``project-dependencies``."""
     ensure_cuppa_option_catalog()
     return _discovered_named_topics( tip_dependency=True )
 
@@ -1094,25 +1134,32 @@ def _append_index_topic(
 
 def _index_displayed_topic_count(
         include_project: bool,
+        include_project_local: bool,
         tip_dep_topics: tuple[str, ...],
 ) -> int:
-    """Macros + core families + plugin topics (+ project and tip deps)."""
+    """Macros + core families + plugin topics (+ project nest nodes)."""
     count = (
             len( _CORE_FAMILY_ORDER )
             + len( plugin_topic_ids() )
             + 3  # all, core, plugins
     )
     if include_project:
-        count += 1 + len( tip_dep_topics )
+        count += 1  # project
+        if include_project_local:
+            count += 1  # project-local
+        if tip_dep_topics:
+            count += 1 + len( tip_dep_topics )  # project-dependencies + leaves
     return count
 
 
 def format_topic_index_lines( width: int = 78 ) -> list[str]:
     """Nested topic index: ``all`` → ``core`` / ``plugins``, then ``project``.
 
-    ``project`` appears only after tip SConstruct load (honest tip
-    ``cuppa.add_option`` count). Tip-constructed location/package topics nest
-    under ``project``. Early catalog / outside a project omits the node.
+    ``project`` appears only after tip SConstruct load. Under it:
+    ``project-local`` (tip ``cuppa.add_option``) when any tip-local flags
+    exist, and ``project-dependencies`` nesting tip-constructed location /
+    package topics when any tip deps exist. Early catalog / outside a
+    project omits the ``project`` node.
     """
     ensure_cuppa_option_catalog()
     tee, elbow, pipe, gap = storage.glyphs()
@@ -1126,10 +1173,20 @@ def format_topic_index_lines( width: int = 78 ) -> list[str]:
             ( "plugins", plugin_children ),
     ]
     include_project = tip_help_context_available()
+    include_project_local = False
     root_children = [ ( "all", all_children ) ]
     if include_project:
-        tip_dep_children = list( tip_dep_ids )
-        root_children.append( ( "project", tip_dep_children ) )
+        project_children = []
+        include_project_local = bool(
+                _primary_records_for_topic( "project-local" )
+        )
+        if include_project_local:
+            project_children.append( "project-local" )
+        if tip_dep_ids:
+            project_children.append(
+                    ( "project-dependencies", list( tip_dep_ids ) )
+            )
+        root_children.append( ( "project", project_children ) )
     lines = [
             "",
             _help_title(
@@ -1138,6 +1195,7 @@ def format_topic_index_lines( width: int = 78 ) -> list[str]:
                                     str(
                                             _index_displayed_topic_count(
                                                     include_project,
+                                                    include_project_local,
                                                     tip_dep_ids,
                                             )
                                     )
@@ -1244,14 +1302,16 @@ def format_topic_help_lines( topic: str, width: int = 78 ) -> list[str]:
         headline = "{} — {}".format( topic, blurb )
     lines = [ "", _help_title( headline ), as_subdued( stub ) ]
     if not records:
-        if topic == "project":
+        if topic in _PROJECT_LOAD_TOPICS:
             guidance = (
                     "No tip options registered in this project. "
                     "cuppa help project / --help-topic=project loads the "
                     "SConstruct (with -D) so cuppa.add_option flags appear "
-                    "here. Pass help_spec= / topics= on cuppa.add_option to "
-                    "enrich this topic — see Extending cuppa → Structured "
-                    "CLI help."
+                    "under project-local and tip-constructed location / "
+                    "package dependencies under project-dependencies. Pass "
+                    "help_spec= / topics= on cuppa.add_option to enrich "
+                    "project-local — see Extending cuppa → Structured CLI "
+                    "help."
             )
             storage.append_tree_prose(
                     lines,
@@ -1364,16 +1424,17 @@ def parse_help_argv( argv ):
 def help_needs_sconstruct( kind, payload ) -> bool:
     """True when tip registrations must run before rendering.
 
-    The bare topic **index** and ``project`` need the SConstruct so tip
-    ``cuppa.add_option`` (and tip-constructed package topics) are visible.
-    A bare word that was not an early-known topic (parsed as ``option``,
-    e.g. ``cuppa help fmtlib_fmt``) may be a tip dependency topic — load
-    the SConstruct, register tip deps, then re-resolve. ``core`` /
-    ``plugins`` / ``all`` dumps stay on the early Cuppa catalog.
+    The bare topic **index** and ``project`` / ``project-local`` /
+    ``project-dependencies`` need the SConstruct so tip ``cuppa.add_option``
+    (and tip-constructed package topics) are visible. A bare word that was
+    not an early-known topic (parsed as ``option``, e.g.
+    ``cuppa help fmtlib_fmt``) may be a tip dependency topic — load the
+    SConstruct, register tip deps, then re-resolve. ``core`` / ``plugins`` /
+    ``all`` dumps stay on the early Cuppa catalog.
     """
     if kind == "index":
         return sconstruct_reachable()
-    if kind == "topic" and payload == "project":
+    if kind == "topic" and payload in _PROJECT_LOAD_TOPICS:
         return True
     if (
             kind == "option"
