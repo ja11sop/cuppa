@@ -48,10 +48,14 @@ _TOPIC_BLURBS = {
         "storage": "Build / dependency roots and local storage maintenance",
         "develop": "Local develop working copies and location branch policy",
         "output": "Transcript, colour, spawn processor, and heartbeat flags",
+        "dependencies": (
+                "List, reclaim, and refresh dependency extracts and downloads"
+        ),
 }
 
 _TOPIC_ORDER = (
         "build", "scons", "configure", "storage", "develop", "output",
+        "dependencies",
 )
 
 # Effective / usual value shown as ``(current …)`` on the flag line. Prefer this
@@ -637,6 +641,16 @@ def _format_choice_block( record: dict, first: str, carried: str, width: int ) -
         for name in choices:
             mark = "default" if name == default else None
             entries.append( ( "choice", name, mark, None ) )
+    for alias_rec, kind in _aliases_for( record[ "dest" ] ):
+        if kind == "deprecated":
+            entries.append(
+                    (
+                            "deprecated",
+                            "Deprecated alias {}".format(
+                                    _primary_flag( alias_rec )
+                            ),
+                    )
+            )
     related = spec.get( "related" )
     if related:
         entries.append( ( "related", related ) )
@@ -671,6 +685,15 @@ def _format_choice_block( record: dict, first: str, carried: str, width: int ) -
                         _colour_help_prose,
                         width=width,
                 )
+        elif kind == "deprecated":
+            storage.append_tree_prose(
+                    lines,
+                    entry[1],
+                    child_first,
+                    child_carried,
+                    as_subdued,
+                    width=width,
+            )
         else:
             _append_related_tree(
                     lines, entry[1], child_first, child_carried, width

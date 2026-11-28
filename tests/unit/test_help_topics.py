@@ -79,8 +79,10 @@ def test_topic_index_lists_bootstrap_topics():
     assert "storage" in text
     assert "develop" in text
     assert "output" in text
+    assert "dependencies" in text
     assert "--help-topic=" in text
     assert "develop (" in text
+    assert "dependencies (" in text
 
 
 def test_develop_topic_requires_refused_and_current():
@@ -160,6 +162,36 @@ def test_storage_topic_comes_from_colocated_help_spec():
     plain = strip_ansi( help_topics.format_topic_help( "storage" ) )
     assert "requires: -c/--clean" in plain
     assert "--list-format={text|verbose|json}" in plain
+
+
+def test_dependencies_topic_comes_from_colocated_help_spec():
+    help_topics.reset_help_catalog_state()
+    help_topics.ensure_cuppa_option_catalog()
+    from cuppa.core import options as cuppa_options
+    catalog = cuppa_options.option_catalog()
+    listing = catalog[ "list_dependencies" ]
+    assert "dependencies" in listing[ "topics" ]
+    assert listing[ "help_spec" ][ "examples" ]
+    scope = catalog[ "list_scope" ]
+    assert scope[ "help_spec" ][ "choice_help" ]
+    assert "dependencies" in catalog[ "list_format" ][ "topics" ]
+    alias = catalog[ "list_dependencies_scope" ]
+    assert "Deprecated alias for --list-scope" in alias[ "help_spec" ][ "prose" ]
+    plain = strip_ansi( help_topics.format_topic_help( "dependencies" ) )
+    assert "--list-dependencies" in plain
+    assert "--list-downloads" in plain
+    assert "--list-scope={all|resolve|referenced|unreferenced|compact}" in plain
+    assert "--list-location={storage|publishers|develop|active}" in plain
+    assert "--remove-dependencies=DEPENDENCY_LIST" in plain
+    assert "--force-wipe-dependencies=TOKEN_LIST" in plain
+    assert "--refresh-downloads=NAMES" in plain
+    assert "refused with: --offline" in plain
+    assert "refused with: --purge-dependencies or --purge-all-dependencies" in plain
+    assert "example: --remove-dependencies=boost,fmt" in plain
+    assert "example: --force-wipe-dependencies=[source]boost/1.8*" in plain
+    assert "Deprecated alias --list-dependencies-scope" in plain
+    index = strip_ansi( help_topics.format_topic_index() )
+    assert "dependencies (" in index
 
 
 def test_build_and_scons_topics_and_output_multihome():

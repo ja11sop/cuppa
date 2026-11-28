@@ -118,11 +118,12 @@ def add_storage_action_options( add_option ):
             nargs=1,
             action="store",
             default="text",
-            topics=( "storage", "develop" ),
+            topics=( "storage", "develop", "dependencies" ),
             topic_order=140,
             help_spec={
                     "overview": (
                             "Output format for --list-* options (including "
+                            "--list-dependencies / --list-downloads / "
                             "--list-develop / --list-publishers / "
                             "--list-toolchains / --list-available-reports)."
                     ),

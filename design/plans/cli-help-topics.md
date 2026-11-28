@@ -274,8 +274,8 @@ Candidate topics (refined):
 1. Spike + bootstrap topics + co-located `help_spec`. **Done**
 2. **`scons` catalog-only registry** + topic `build` + multi-home `-Q`/`-s` → `output`,
    `-c` → `build`. **Done**
-3. Topic `dependencies` (inventory / remove / purge family). **Next**
-4. Topic `boost` — prove dependency-scoped topic tagging.
+3. Topic `dependencies` (inventory / remove / purge family). **Done**
+4. Topic `boost` — prove dependency-scoped topic tagging. **Next**
 5. Topic `packages`, then `cascade`, then `toolchains`.
 6. Align Antora CLI hub with the same topic ids (cross-links both ways).
 7. Bare `--help` TOC product call; optional pager / fuzzy; optional shared runtime
@@ -300,7 +300,8 @@ Candidate topics (refined):
 | Co-located `help_spec` / `topics=` | **Done** for configure / storage / develop / output |
 | Settled: `build` (not overlapping `common`); curated `scons` | **Settled** |
 | Topic `scons` + `build` + SCons multi-home into output/build | **Done** — `scons_help.py` catalog-only; variants tagged `build`; `-Q`/`-s` in `output` |
-| Topic `dependencies` | Todo |
+| Short/long flag line as `-s/--silent` | **Done** |
+| Topic `dependencies` | **Done** — `dependency_actions` help_spec; `--list-format` multi-homes here |
 | Topic `boost` (dependency-topic proof) | Todo |
 | Topic `packages` → `cascade` → `toolchains` | Todo |
 | Antora topic id alignment | Partial — `cli-reference.adoc` + `dependencies-and-develop.adoc` |
