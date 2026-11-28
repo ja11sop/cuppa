@@ -118,7 +118,7 @@ def add_storage_action_options( add_option ):
             nargs=1,
             action="store",
             default="text",
-            topics=( "storage", "develop", "dependencies" ),
+            topics=( "storage", "develop", "dependencies", "cascade" ),
             topic_order=140,
             help_spec={
                     "overview": (

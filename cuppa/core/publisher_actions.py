@@ -56,19 +56,61 @@ PublisherEntry = namedtuple(
 
 def add_publisher_action_options( add_option ):
     add_option(
-            '--list-publishers', dest='list_publishers', action='store_true',
-            help="List publisher working copies under the in-force publisher root "
-                 "(--publisher-root, else <storage-root>/publishers) and exit",
+            "--list-publishers",
+            dest="list_publishers",
+            action="store_true",
+            topics=( "cascade", ),
+            topic_order=200,
+            help_spec={
+                    "prose": (
+                            "List publisher working copies under the in-force "
+                            "publisher root (--publisher-root, else "
+                            "<storage-root>/publishers) and exit."
+                    ),
+                    "related": (
+                            {
+                                    "flag": "--list-format",
+                                    "choices": ( "text", "verbose", "json" ),
+                                    "blurb": "Output format for this listing.",
+                            },
+                            {
+                                    "flag": "--publisher-root",
+                                    "blurb": "Override the publisher forest root.",
+                            },
+                    ),
+                    "examples": ( "--list-publishers", ),
+            },
     )
     add_option(
-            '--remove-publishers', dest='remove_publishers', type='string', nargs=1,
-            action='store',
-            help="Remove named publisher trees under the in-force publisher root "
-                 "(comma-separated folder names), then exit",
+            "--remove-publishers",
+            dest="remove_publishers",
+            type="string",
+            nargs=1,
+            action="store",
+            metavar="NAME_LIST",
+            topics=( "cascade", ),
+            topic_order=210,
+            help_spec={
+                    "prose": (
+                            "Remove named publisher trees under the in-force "
+                            "publisher root (comma-separated folder names), "
+                            "then exit."
+                    ),
+                    "examples": ( "--remove-publishers=widget,gadget", ),
+            },
     )
     add_option(
-            '--remove-all-publishers', dest='remove_all_publishers', action='store_true',
-            help="Remove every publisher tree under the in-force publisher root, then exit",
+            "--remove-all-publishers",
+            dest="remove_all_publishers",
+            action="store_true",
+            topics=( "cascade", ),
+            topic_order=220,
+            help_spec={
+                    "prose": (
+                            "Remove every publisher tree under the in-force "
+                            "publisher root, then exit."
+                    ),
+            },
     )
 
 

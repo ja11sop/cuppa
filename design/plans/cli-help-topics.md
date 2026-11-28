@@ -276,7 +276,7 @@ Candidate topics (refined):
    `-c` → `build`. **Done**
 3. Topic `dependencies` (inventory / remove / purge family). **Done**
 4. Topic `boost` — prove dependency-scoped topic tagging. **Done**
-5. Topic `packages`, then `cascade`, then `toolchains`. **Next**
+5. Topic `packages` + `cascade`. **Done** — `toolchains` **Next**
 6. Align Antora CLI hub with the same topic ids (cross-links both ways).
 7. Bare `--help` TOC product call; optional pager / fuzzy; optional shared runtime
    constraint table.
@@ -303,6 +303,7 @@ Candidate topics (refined):
 | Short/long flag line as `-s/--silent` | **Done** |
 | Topic `dependencies` | **Done** — `dependency_actions` help_spec; `--list-format` multi-homes here |
 | Topic `boost` (dependency-topic proof) | **Done** — `Boost.add_options` topics=`boost`; early catalog registers Boost directly |
-| Topic `packages` → `cascade` → `toolchains` | Todo |
+| Topic `packages` + `cascade` | **Done** — publish/stage/amend + GitLab lookup; cascade companions + publishers |
+| Topic `toolchains` | Todo |
 | Antora topic id alignment | Partial — `cli-reference.adoc` + `dependencies-and-develop.adoc` |
 | Pager / fuzzy match | Todo |

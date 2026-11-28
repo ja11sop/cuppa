@@ -52,11 +52,13 @@ _TOPIC_BLURBS = {
                 "List, reclaim, and refresh dependency extracts and downloads"
         ),
         "boost": "Built-in Boost source / Boost.Build dependency flags",
+        "packages": "Publish / stage packages and GitLab consume lookup",
+        "cascade": "Cascade nest, publisher forest, and amend companions",
 }
 
 _TOPIC_ORDER = (
         "build", "scons", "configure", "storage", "develop", "output",
-        "dependencies", "boost",
+        "dependencies", "boost", "packages", "cascade",
 )
 
 # Effective / usual value shown as ``(current …)`` on the flag line. Prefer this
@@ -137,6 +139,10 @@ def ensure_cuppa_option_catalog() -> None:
     # not walked as option modules during early ``--help-topic=``.
     from cuppa.dependencies.build_with_boost import Boost
     Boost.add_options( cuppa_options.add_option )
+    from cuppa.methods.manage_packages import PublishPackageMethod
+    PublishPackageMethod.add_options( cuppa_options.add_option )
+    from cuppa.toolchains.identity import PackageConsumeIdentity
+    PackageConsumeIdentity.add_options( cuppa_options.add_option )
     scons_help.register_scons_help_options()
     _catalog_loaded = True
 

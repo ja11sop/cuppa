@@ -81,10 +81,14 @@ def test_topic_index_lists_bootstrap_topics():
     assert "output" in text
     assert "dependencies" in text
     assert "boost" in text
+    assert "packages" in text
+    assert "cascade" in text
     assert "--help-topic=" in text
     assert "develop (" in text
     assert "dependencies (" in text
     assert "boost (" in text
+    assert "packages (" in text
+    assert "cascade (" in text
 
 
 def test_develop_topic_requires_refused_and_current():
@@ -164,6 +168,32 @@ def test_storage_topic_comes_from_colocated_help_spec():
     plain = strip_ansi( help_topics.format_topic_help( "storage" ) )
     assert "requires: -c/--clean" in plain
     assert "--list-format={text|verbose|json}" in plain
+
+
+def test_packages_and_cascade_topics_come_from_colocated_help_spec():
+    help_topics.reset_help_catalog_state()
+    help_topics.ensure_cuppa_option_catalog()
+    from cuppa.core import options as cuppa_options
+    catalog = cuppa_options.option_catalog()
+    publish = catalog[ "publish-package" ]
+    assert "packages" in publish[ "topics" ]
+    cascade = catalog[ "cascade" ]
+    assert "cascade" in cascade[ "topics" ]
+    assert cascade[ "deprecated_flags" ] == ( "--build-and-publish-dependencies", )
+    assert "packages" in catalog[ "package_gitlab_os_override" ][ "topics" ]
+    plain_pkg = strip_ansi( help_topics.format_topic_help( "packages" ) )
+    assert "--publish-package" in plain_pkg
+    assert "--stage-package" in plain_pkg
+    assert "--amend-package-manifest" in plain_pkg
+    assert "--package-gitlab-os-override=OS_ID" in plain_pkg
+    assert "--package-gitlab-identity-fallback={on|off}" in plain_pkg
+    plain_cas = strip_ansi( help_topics.format_topic_help( "cascade" ) )
+    assert "--cascade" in plain_cas
+    assert "Deprecated alias --build-and-publish-dependencies" in plain_cas
+    assert "--publish-cascade-dependencies" in plain_cas
+    assert "--list-publishers" in plain_cas
+    assert "--publisher-root=PATH" in plain_cas
+    assert "requires: --cascade" in plain_cas
 
 
 def test_boost_topic_comes_from_colocated_help_spec():
