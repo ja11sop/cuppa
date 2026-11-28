@@ -73,30 +73,116 @@ class base(object):
 
     @classmethod
     def add_options( cls, add_option ):
+        # Auto-topic: dependency name becomes a help topic (e.g. quince,
+        # quince-postgresql). Listed in the topic index when the catalog loads.
+        topics = ( cls._name, )
+        add_option(
+                '--' + cls.location_option(),
+                dest=cls.location_option(),
+                type='string',
+                nargs=1,
+                action='store',
+                topics=topics,
+                topic_order=10,
+                help=cls._name + ' location to build against',
+        )
 
-        add_option( '--' + cls.location_option(), dest=cls.location_option(), type='string', nargs=1, action='store',
-                    help = cls._name + ' location to build against' )
+        add_option(
+                '--' + cls.develop_option(),
+                dest=cls.develop_option(),
+                type='string',
+                nargs=1,
+                action='store',
+                topics=topics,
+                topic_order=20,
+                help=cls._name + ' location to build against when in develop mode',
+        )
 
-        add_option( '--' + cls.develop_option(), dest=cls.develop_option(), type='string', nargs=1, action='store',
-                    help = cls._name + ' location to build against when in develop mode' )
+        add_option(
+                '--' + cls.branch_path_option(),
+                dest=cls.branch_path_option(),
+                type='string',
+                nargs=1,
+                action='store',
+                topics=topics,
+                topic_order=30,
+                help=(
+                        cls._name
+                        + ' branch_path to build against if using path-based '
+                        'branching (as in Subversion). Providing a '
+                        'branch_path is optional'
+                ),
+        )
 
-        add_option( '--' + cls.branch_path_option(), dest=cls.branch_path_option(), type='string', nargs=1, action='store',
-                    help = cls._name + ' branch_path to build against if using path-based branching (as in Subversion). Providing a branch_path is optional' )
+        add_option(
+                '--' + cls.include_option(),
+                dest=cls.include_option(),
+                type='string',
+                nargs=1,
+                action='store',
+                topics=topics,
+                topic_order=40,
+                help=(
+                        cls._name
+                        + ' include sub-directory to be added to the include '
+                        'path. Optional'
+                ),
+        )
 
-        add_option( '--' + cls.include_option(), dest=cls.include_option(), type='string', nargs=1, action='store',
-                    help = cls._name + ' include sub-directory to be added to the include path. Optional' )
+        add_option(
+                '--' + cls.sys_include_option(),
+                dest=cls.sys_include_option(),
+                type='string',
+                nargs=1,
+                action='store',
+                topics=topics,
+                topic_order=50,
+                help=(
+                        cls._name
+                        + ' include sub-directory to be added to the system '
+                        'include path. Optional'
+                ),
+        )
 
-        add_option( '--' + cls.sys_include_option(), dest=cls.sys_include_option(), type='string', nargs=1, action='store',
-                    help = cls._name + ' include sub-directory to be added to the system include path. Optional' )
+        add_option(
+                '--' + cls.extra_sub_path_option(),
+                dest=cls.extra_sub_path_option(),
+                type='string',
+                nargs=1,
+                action='store',
+                topics=topics,
+                topic_order=60,
+                help=(
+                        cls._name
+                        + ' extra (relative) sub path to locate the '
+                        'dependency. Optional'
+                ),
+        )
 
-        add_option( '--' + cls.extra_sub_path_option(), dest=cls.extra_sub_path_option(), type='string', nargs=1, action='store',
-                    help = cls._name + ' extra (relative) sub path to locate the dependency. Optional' )
+        add_option(
+                '--' + cls.source_path_option(),
+                dest=cls.source_path_option(),
+                type='string',
+                nargs=1,
+                action='store',
+                topics=topics,
+                topic_order=70,
+                help=cls._name + ' path to source files. Optional',
+        )
 
-        add_option( '--' + cls.source_path_option(), dest=cls.source_path_option(), type='string', nargs=1, action='store',
-                    help = cls._name + ' path to source files. Optional' )
-
-        add_option( '--' + cls.linktype_option(), dest=cls.linktype_option(), type='string', nargs=1, action='store',
-                    help = cls._name + ' linktype: static (default) or shared. Optional' )
+        add_option(
+                '--' + cls.linktype_option(),
+                dest=cls.linktype_option(),
+                type='string',
+                nargs=1,
+                action='store',
+                topics=topics,
+                topic_order=80,
+                help=(
+                        cls._name
+                        + ' linktype: static (default) or shared. Optional'
+                ),
+        )
 
 
     @classmethod

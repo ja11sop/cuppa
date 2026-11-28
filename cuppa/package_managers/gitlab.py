@@ -1583,12 +1583,15 @@ class GitlabPackageDependency:
             option_id = GitlabPackageDependency.option_id(
                     self._manager, self._name, option, attributes
             )
+            # Auto-topic: package dependency name (appears under cuppa help
+            # <name> once the SConstruct / factory registers the package).
             self._add_option(
                     '--' + option_id,
                     dest   = option_id,
                     type   = 'string',
                     nargs  = 1,
                     action = 'store',
+                    topics = ( self._name, ),
                     help   = " ".join( [
                         "package", self._manager, self._name, attributes['help']
                     ] )

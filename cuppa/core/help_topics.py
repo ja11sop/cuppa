@@ -60,19 +60,43 @@ _TOPIC_BLURBS = {
         "cxx-modules": "C++ modules enablement and related dialect flags",
         "cxx-profiles": "C++ Profiles enable, enforce, and report flags",
         "reports": "HTML report link style and remote provider hosts",
+        "core": (
+                "Cuppa methods, toolchains, packages, and actions "
+                "(excludes dependency modules and tip project options)"
+        ),
         "project": (
                 "Tip cuppa.add_option flags for this project (after SConstruct load)"
         ),
         "all": (
-                "Every Cuppa-owned flag in the catalog (excludes tip project options)"
+                "Every non-tip catalog flag, including registered dependency "
+                "modules (excludes tip project options)"
         ),
 }
 
 _TOPIC_ORDER = (
         "build", "scons", "configure", "storage", "develop", "output",
         "dependencies", "boost", "packages", "cascade", "toolchains",
-        "cxx-modules", "cxx-profiles", "reports", "project", "all",
+        "cxx-modules", "cxx-profiles", "reports", "core", "project", "all",
 )
+
+# Cuppa family topics that belong in pseudo-topic ``core``. Dependency-module
+# topics (``boost``, auto-tagged location/package names, …) and macros are
+# omitted: a record is ``core`` only when it carries at least one of these.
+_CORE_FAMILY_TOPICS = frozenset( {
+        "build",
+        "scons",
+        "configure",
+        "storage",
+        "develop",
+        "output",
+        "dependencies",
+        "packages",
+        "cascade",
+        "toolchains",
+        "cxx-modules",
+        "cxx-profiles",
+        "reports",
+} )
 
 # Effective / usual value shown as ``(current …)`` on the flag line. Prefer this
 # over an "If not specified" leaf when the value is a fixed default (not derived
@@ -121,7 +145,7 @@ _HELP_TOKEN_RE = re.compile(
 
 
 def topic_ids() -> tuple[str, ...]:
-    return _TOPIC_ORDER
+    return effective_topic_order()
 
 
 _catalog_loaded = False
@@ -298,12 +322,19 @@ def _records_for_topic( topic: str ) -> list[dict]:
                 _primary_flag( record ),
         )
 
-    # Compatibility dump: every non-tip catalog entry (deduped by dest). Tip
-    # ``project`` flags stay on ``--help-topic=project`` only.
+    # Macro dumps (deduped by dest). Tip ``project`` flags stay on
+    # ``--help-topic=project`` only.
     if topic == "all":
         records = [
                 record for record in catalog.values()
                 if not record.get( "tip_local" )
+        ]
+        records.sort( key=sort_key )
+        return records
+    if topic == "core":
+        records = [
+                record for record in catalog.values()
+                if _is_core_record( record )
         ]
         records.sort( key=sort_key )
         return records
@@ -324,8 +355,64 @@ def _records_for_topic( topic: str ) -> list[dict]:
     return tagged + fallback
 
 
+def _is_core_record( record: dict ) -> bool:
+    """Cuppa-owned surface for pseudo-topic ``core``.
+
+    Includes tagged Cuppa families (methods, toolchains, packages, …) and
+    curated SCons catalog entries. Excludes tip/project flags and any
+    dependency-module topic (``boost``, auto-tagged location/package names,
+    untagged registrations).
+    """
+    if record.get( "tip_local" ):
+        return False
+    topics = tuple( record.get( "topics" ) or () )
+    return any( name in _CORE_FAMILY_TOPICS for name in topics )
+
+
+def _discovered_dependency_topics() -> tuple[str, ...]:
+    """Topic ids present on catalog records but not in the static Cuppa order.
+
+    Location / package factories auto-tag with the dependency name; those
+    appear in the index after the static families and before the macros.
+    """
+    catalog = cuppa_options.option_catalog()
+    static = set( _TOPIC_ORDER )
+    found = set()
+    for record in catalog.values():
+        if record.get( "tip_local" ):
+            continue
+        for name in record.get( "topics" ) or ():
+            if name and name not in static:
+                found.add( name )
+    return tuple( sorted( found ) )
+
+
+def effective_topic_order() -> tuple[str, ...]:
+    """Static Cuppa families + discovered dependency topics + macros.
+
+    Auto-tagged dependency names (location / package factories) insert after
+    ``boost`` so they sit with the other dependency topics before packages.
+    """
+    ensure_cuppa_option_catalog()
+    macros = ( "core", "project", "all" )
+    static = [ topic for topic in _TOPIC_ORDER if topic not in macros ]
+    discovered = list( _discovered_dependency_topics() )
+    if "boost" in static:
+        insert_at = static.index( "boost" ) + 1
+        ordered = static[ :insert_at ] + discovered + static[ insert_at: ]
+    else:
+        ordered = static + discovered
+    return tuple( ordered + list( macros ) )
+
+
+def _topic_blurb( topic: str ) -> str:
+    if topic in _TOPIC_BLURBS:
+        return _TOPIC_BLURBS[ topic ]
+    return "{} dependency flags".format( topic )
+
+
 def _is_known_topic( topic: str ) -> bool:
-    return topic in _TOPIC_ORDER
+    return topic in effective_topic_order()
 
 
 def _primary_records_for_topic( topic: str ) -> list[dict]:
@@ -852,21 +939,22 @@ def _format_option_block( record: dict, first: str, carried: str, width: int ) -
 
 def format_topic_index_lines( width: int = 78 ) -> list[str]:
     ensure_cuppa_option_catalog()
+    order = effective_topic_order()
     tee, elbow, pipe, gap = storage.glyphs()
     stub = pipe.rstrip()
     lines = [
             "",
             _help_title(
-                    "{} topics".format( as_emphasised( str( len( _TOPIC_ORDER ) ) ) )
+                    "{} topics".format( as_emphasised( str( len( order ) ) ) )
             ),
             as_subdued( stub ),
     ]
-    total = len( _TOPIC_ORDER )
-    for index, topic in enumerate( _TOPIC_ORDER ):
+    total = len( order )
+    for index, topic in enumerate( order ):
         last = index == total - 1
         first = elbow if last else tee
         carried = gap if last else pipe
-        blurb = _TOPIC_BLURBS.get( topic, "" )
+        blurb = _topic_blurb( topic )
         count = len( _primary_records_for_topic( topic ) )
         head = "{} {}{}".format(
                 as_emphasised( as_info( topic ) ),
@@ -900,7 +988,7 @@ def format_topic_index_lines( width: int = 78 ) -> list[str]:
 def format_topic_help_lines( topic: str, width: int = 78 ) -> list[str]:
     ensure_cuppa_option_catalog()
     if not _is_known_topic( topic ):
-        known = ", ".join( _TOPIC_ORDER )
+        known = ", ".join( effective_topic_order() )
         return [
                 "",
                 _help_title( "unknown topic [{}]".format( topic ) ),
@@ -908,7 +996,7 @@ def format_topic_help_lines( topic: str, width: int = 78 ) -> list[str]:
                 "",
         ]
     records = _primary_records_for_topic( topic )
-    blurb = _TOPIC_BLURBS.get( topic, "" )
+    blurb = _topic_blurb( topic )
     tee, elbow, pipe, gap = storage.glyphs()
     stub = pipe.rstrip()
     headline = topic
@@ -1037,7 +1125,7 @@ def help_needs_sconstruct( kind, payload ) -> bool:
     """True when tip/project flags must be registered before rendering.
 
     ``project`` only sees ``cuppa.add_option`` after the SConstruct evaluates.
-    ``all`` uses the early Cuppa catalog and **excludes** tip project flags.
+    ``core`` / ``all`` use the early Cuppa catalog and **exclude** tip flags.
     """
     return kind == "topic" and payload == "project"
 

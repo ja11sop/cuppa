@@ -46,8 +46,16 @@ class base(object):
         if option_name in _registered_package_option_names:
             return
 
-        add_option( '--' + option_name, dest=option_name, type='string', nargs=1, action='store',
-                    help = cls._name + ' package manager to use' )
+        add_option(
+                '--' + option_name,
+                dest=option_name,
+                type='string',
+                nargs=1,
+                action='store',
+                topics=( cls._name, ),
+                topic_order=5,
+                help=cls._name + ' package manager to use',
+        )
 
         if cls._package_manager == "gitlab":
             GitlabPackageDependency.add_options( cls._package_manager, cls._name, add_option )

@@ -87,6 +87,7 @@ def test_topic_index_lists_bootstrap_topics():
     assert "cxx-modules" in text
     assert "cxx-profiles" in text
     assert "reports" in text
+    assert "core" in text
     assert "project" in text
     assert "all" in text
     assert "--help-topic=" in text
@@ -99,6 +100,7 @@ def test_topic_index_lists_bootstrap_topics():
     assert "cxx-modules (" in text
     assert "cxx-profiles (" in text
     assert "reports (" in text
+    assert "core (" in text
     assert "project (" in text
     assert "all (" in text
 
@@ -127,9 +129,63 @@ def test_all_topic_excludes_tip_project_flags( monkeypatch ):
     help_topics.reset_help_catalog_state()
 
 
+def test_core_topic_excludes_dependency_modules_and_tip( monkeypatch ):
+    help_topics.reset_help_catalog_state()
+    from cuppa.core import options as cuppa_options
+    cuppa_options.reset_tip_local_options()
+    monkeypatch.setattr( cuppa_options.SCons.Script, "AddOption", lambda *a, **k: None )
+    help_topics.ensure_cuppa_option_catalog()
+    cuppa_options.add_tip_option(
+            "--acme-core-probe",
+            dest="acme_core_probe",
+            action="store_true",
+            help="Should not appear under core.",
+    )
+    plain_core = strip_ansi( help_topics.format_topic_help( "core" ) )
+    assert "--show-conf" in plain_core
+    assert "--toolchains" in plain_core
+    assert "--package-gitlab-os-override" in plain_core
+    assert "--publish-package" in plain_core
+    assert "--boost-latest" not in plain_core
+    assert "--boost-home" not in plain_core
+    assert "--quince-develop" not in plain_core
+    assert "--acme-core-probe" not in plain_core
+    plain_all = strip_ansi( help_topics.format_topic_help( "all" ) )
+    assert "--boost-latest" in plain_all
+    assert "--quince-develop" in plain_all
+    assert not help_topics.help_needs_sconstruct( "topic", "core" )
+    assert help_topics.parse_help_argv( [ "help", "core" ] ) == ( "topic", "core" )
+    cuppa_options.reset_tip_local_options()
+    help_topics.reset_help_catalog_state()
+
+
+def test_location_dependency_auto_topic( monkeypatch ):
+    help_topics.reset_help_catalog_state()
+    from cuppa.core import options as cuppa_options
+    monkeypatch.setattr( cuppa_options.SCons.Script, "AddOption", lambda *a, **k: None )
+    help_topics.ensure_cuppa_option_catalog()
+    order = help_topics.effective_topic_order()
+    assert "quince" in order
+    assert "quince-postgresql" in order
+    # Auto topics sit with the dependency cluster (after boost, before packages).
+    assert order.index( "boost" ) < order.index( "quince" ) < order.index( "packages" )
+    plain = strip_ansi( help_topics.format_topic_help( "quince" ) )
+    assert "--quince-develop" in plain
+    assert "--quince-location" in plain
+    assert help_topics.parse_help_argv( [ "help", "quince" ] ) == ( "topic", "quince" )
+    assert help_topics.parse_help_argv(
+            [ "--help-topic=quince-postgresql" ]
+    ) == ( "topic", "quince-postgresql" )
+    index = strip_ansi( help_topics.format_topic_index() )
+    assert "quince (" in index
+    assert "quince dependency flags" in index
+    help_topics.reset_help_catalog_state()
+
+
 def test_help_needs_sconstruct_and_argv_rewrite():
     assert help_topics.help_needs_sconstruct( "topic", "project" )
     assert not help_topics.help_needs_sconstruct( "topic", "build" )
+    assert not help_topics.help_needs_sconstruct( "topic", "core" )
     assert not help_topics.help_needs_sconstruct( "topic", "all" )
     assert not help_topics.help_needs_sconstruct( "index", None )
     rewritten = help_topics.argv_for_sconstruct_help(
