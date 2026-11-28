@@ -6,7 +6,7 @@
   [`cli-reference.adoc`](../../docs/modules/ROOT/pages/cli-reference.adoc) and children;
   console report patterns
   [`archive/console-report-patterns.md`](../archive/console-report-patterns.md)
-- **Updated:** 2026-11-27
+- **Updated:** 2026-11-28
 - **Impact:** `patch` while additive (`cuppa help` / `--help-topic=`); `minor` if bare
   `--help` becomes a TOC later
 
@@ -117,9 +117,77 @@ enforced). Wrap via shared `storage.append_tree_prose` (same plain-branch +
 | `B-tag-at-register` | `add_option(..., topics=('configure','storage'))` | Accurate; tip-friendly later | Touches every registration; migration churn |
 | `B-antora-align` | Topic ids = CLI child page stems (`building`, `storage-and-configuration`, …) | Docs ↔ terminal | Some pages mix concerns; not 1:1 with modules |
 
-**Lean:** `B-tag-at-register` for Cuppa-owned options (small decorator / wrapper kwargs), with a
-bootstrap `B-module-map` for the first cut so not every call site must move on day one.
-Topic ids should be **stable kebab strings** listed in one table (plan + Antora).
+**Settled:** `B-tag-at-register` is the durable model. The bootstrap used a central
+`_TOPIC_DESTS` / `_OPTION_STRUCTURE` map in `help_topics.py` so chrome could land
+first; that central encyclopaedia must **not** keep growing. Rich help lives
+**beside the flag**; `help_topics.py` is registration, cross-check, and display
+machinery only.
+
+### Settled: co-located `help_spec` (scale path)
+
+**Problem with the bootstrap:** polished flags now have two sources of truth —
+SCons `help=` in the declaring module and parallel `_OPTION_STRUCTURE` /
+`_CHOICE_HELP` / `_OPTION_RELATED` / `_CURRENT_VALUE` tables in `help_topics.py`.
+Constraints are also mirrored again in `process_*_options`. That will not scale
+to cascade / boost / packages, and it makes incremental adds painful.
+
+**Ownership split**
+
+| Layer | Owns |
+|-------|------|
+| Declaring module (`location_options`, `output_options`, …) | Flag spelling, dest, `topics=`, `help_spec` (prose, requires, refused, examples, related, choice blurbs, current/derived defaults) |
+| `cuppa.core.options.add_option` | Pop Cuppa-only kwargs before `AddOption`; catalog record; **synthesize** flat SCons `help=` from `help_spec` when present |
+| `cuppa.core.help_topics` | Topic index / blurbs / order; resolve membership from catalog tags (fallback `_TOPIC_DESTS` while migrating); render chrome; argv / `--help-topic=` |
+| Dependency factories (later) | Auto-topic from dependency / manager name; optional override |
+
+**`add_option` shape (Cuppa-only kwargs — never forwarded to SCons)**
+
+```python
+add_option(
+        "--stage-develop",
+        dest="stage-develop",
+        action="store_true",
+        topics=("develop",),          # multi-topic OK, e.g. ("storage", "develop")
+        topic_order=20,               # optional stable order within each topic
+        help_spec={
+                "prose": "...",
+                "requires": ("--develop",),
+                "refused_with": (),
+                "examples": ("--develop --stage-develop",),
+                "related": (),          # nested see-also entries (flag / choices / blurb)
+                "current": None,        # fixed → muted (current …) on the flag line
+                "derived_default": None,  # full "If not specified…" clause when value tracks another setting
+                # choice options also: "overview", "choice_help": ((name, tag|None, blurb), ...)
+        },
+)
+```
+
+- When `help_spec` is present, flat `help=` for `-h` is **derived** from it
+  (prose + Requires / Refused with one-liners + derived-default clause). Do not
+  maintain a second free-form paragraph.
+- `topics=` is membership. `related=` is nested "see also" under a flag — not a
+  substitute for multi-topic membership (`--list-format` belongs in both
+  `storage` and `develop`).
+- Shared refusal tuples (e.g. develop mutators ↔ `--skip-location-update` /
+  `--offline`) live next to the flags that define them. Runtime
+  `process_*_options` may keep its own checks for now; a later pass can drive
+  both help and validation from one edge table — do not block the move on that.
+- Tip `add_tip_option` uses the same kwargs; default topic later is `project`
+  (empty `help_spec` → today's flat `help=` only).
+
+**Migration**
+
+1. Extend catalog + renderer to prefer `record["help_spec"]` / `topics` over
+   central maps; keep `_TOPIC_DESTS` / `_OPTION_STRUCTURE` as fallback for
+   unmigrated dests.
+2. Migrate one family end-to-end (**develop** / `location_options` first).
+3. Migrate output → configure → storage (multi-home `--list-format` here);
+   delete empty central slices as they clear.
+4. Dependency auto-topic; tip `project` topic.
+5. Optional: unify runtime Options Error matrices with the same constraint data.
+
+**Display order:** `topic_order` ascending among tagged flags; fallback dests
+keep their `_TOPIC_DESTS` list order until that family opts in.
 
 Candidate topics (draft — refine when implementing):
 
@@ -170,29 +238,33 @@ Candidate topics (draft — refine when implementing):
 
 ## Recommended exploration order
 
-1. Spike `__main__` / construct: can we intercept help without breaking SCons?
-2. Build a **read-only topic registry** for configure + storage + output (three topics) with
-   hand-listed dests — prove chrome + `cuppa help <topic>` / `--help-topic=`.
-3. Decide bare `--help` TOC vs full dump default (product call; CHANGELOG carefully).
-4. Extend tags to boost / develop / cascade; add single-option lookup.
-5. Align Antora CLI hub with the same topic ids (cross-links both ways).
-6. Optional pager + fuzzy match.
+1. Spike `__main__` / construct: can we intercept help without breaking SCons? **Done**
+2. Bootstrap topic registry + chrome (central maps OK). **Done**
+3. Decide bare `--help` TOC vs full dump default (product call; CHANGELOG carefully). **Deferred**
+4. **Co-locate `help_spec` / `topics=`** — machinery in `options` + `help_topics`; migrate
+   develop, then output / configure / storage. **In progress**
+5. More topics (cascade, boost, packages) on the new registration path only.
+6. Align Antora CLI hub with the same topic ids (cross-links both ways).
+7. Optional pager + fuzzy match; optional shared runtime constraint table.
 
 ## Open questions
 
-1. Should bare `--help` change in the first shipping PR, or only after topics feel complete?
+1. Should bare `--help` change once topics feel complete, or stay SCons dump?
 2. Topic id for GitLab package flags: `packages` vs `gitlab` vs split consume/publish?
-3. Do tip `cuppa.add_option` flags get an automatic `project` topic or stay in `all` only?
-4. Is `cuppa help` worth a real subcommand parser, or is `--help-topic=` enough for v1?
+3. Tip flags: automatic `project` topic vs `all` only?
+4. When to unify `process_*_options` refusals with `help_spec` edges?
 
 ## Progress
 
 | Slice | Status |
 |-------|--------|
 | Problem / design space | Done |
-| Spike intercept + 3-topic registry | **Done** — `cuppa help` / `--help-topic=`; topics `configure`, `storage`, `output`; option catalog on `add_option`; related conf twins |
+| Spike intercept + bootstrap topics | **Done** — `configure`, `storage`, `output`; central maps; report chrome |
 | Product call on bare `--help` default | Deferred — keep SCons dump |
-| Ship additive topic / single-option help | **In this PR** (bootstrap topics only) |
-| More topics (develop, cascade, boost, …) | Todo |
-| Antora topic id alignment | Partial — note on `cli-reference.adoc` |
+| Topic `develop` (content) | **Done** — location policy + working-copy maintenance |
+| Co-located `help_spec` / `topics=` architecture | **Settled** in this plan |
+| Migrate develop → `help_spec` | **Done** — `location_options` owns topics + help_spec; central maps are fallback only |
+| Migrate output / configure / storage | Todo |
+| More topics (cascade, boost, …) | Todo — on tag-at-register only |
+| Antora topic id alignment | Partial — `cli-reference.adoc` + `dependencies-and-develop.adoc` |
 | Pager / fuzzy match | Todo |

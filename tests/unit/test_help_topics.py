@@ -75,8 +75,40 @@ def test_topic_index_lists_bootstrap_topics():
     text = strip_ansi( help_topics.format_topic_index() )
     assert "configure" in text
     assert "storage" in text
+    assert "develop" in text
     assert "output" in text
     assert "--help-topic=" in text
+    assert "develop (15)" in text
+
+
+def test_develop_topic_requires_refused_and_current():
+    plain = strip_ansi( help_topics.format_topic_help( "develop" ) )
+    assert "--develop" in plain
+    assert "--stage-develop" in plain
+    assert "requires: --develop" in plain
+    assert "--list-develop" in plain
+    assert "related:" in plain
+    assert "--list-format={text|verbose|json}" in plain
+    assert "refused with: --offline or --skip-location-update" in plain
+    assert "refused with: --clone-develop or --checkout-develop-branch or" in plain
+    assert "--reset-develop-branch or --update-develop" in plain
+    assert "--location-default-branch=NAME (current master)" in plain
+    assert "If not specified then --location-default-branch is used" in plain
+    assert "example: --develop --stage-develop" in plain
+    assert "example: --checkout-develop-branch=current" in plain
+    assert "example: --reset-develop-branch" in plain
+
+
+def test_develop_topic_comes_from_colocated_help_spec():
+    """Develop membership and structure live on location_options, not central maps."""
+    help_topics.reset_help_catalog_state()
+    help_topics.ensure_cuppa_option_catalog()
+    from cuppa.core import options as cuppa_options
+    record = cuppa_options.option_catalog()[ "stage-develop" ]
+    assert "develop" in record[ "topics" ]
+    assert record[ "help_spec" ][ "requires" ] == ( "--develop", )
+    assert "stage-develop" not in help_topics._OPTION_STRUCTURE
+    assert "develop" not in help_topics._TOPIC_DESTS
 
 
 def test_storage_folds_aliases_and_shows_current_values():

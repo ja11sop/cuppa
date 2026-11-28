@@ -83,15 +83,18 @@ _TOPIC_DESTS = {
                 "suppress_process_output",
                 "quiet_heartbeat",
         ),
+        # ``develop`` membership comes from ``topics=("develop",)`` on
+        # ``location_options`` registrations (co-located help_spec).
 }
 
 _TOPIC_BLURBS = {
         "configure": "Project and global configure.conf / ~/.cuppaconfig flags",
         "storage": "Build / dependency roots and local storage maintenance",
+        "develop": "Local develop working copies and location branch policy",
         "output": "Transcript, colour, spawn processor, and heartbeat flags",
 }
 
-_TOPIC_ORDER = ( "configure", "storage", "output" )
+_TOPIC_ORDER = ( "configure", "storage", "develop", "output" )
 
 # Effective / usual value shown as ``(current …)`` on the flag line. Prefer this
 # over an "If not specified" leaf when the value is a fixed default (not derived
@@ -107,7 +110,11 @@ _CURRENT_VALUE = {
 
 # Keep an "If not specified then <derived>…" leaf only when the value tracks
 # another setting (so changing that setting changes this one indirectly).
-_DERIVED_DEFAULT_DESTS = frozenset( ( "dependencies_root", "downloads_root" ) )
+# Migrated flags use ``help_spec["derived_default"]`` instead.
+_DERIVED_DEFAULT_DESTS = frozenset( (
+        "dependencies_root",
+        "downloads_root",
+) )
 
 # Related flags nested under a non-choice option (same ``related:`` chrome as
 # choice help). Topic order lists ``--list-available-reports`` before
@@ -460,14 +467,35 @@ def _alias_kind_and_target( record: dict ):
 
 
 def _records_for_topic( topic: str ) -> list[dict]:
-    dests = _TOPIC_DESTS.get( topic ) or ()
+    """Tagged ``topics=`` first (by ``topic_order``), then bootstrap dest list."""
     catalog = cuppa_options.option_catalog()
-    records = []
-    for dest in dests:
+    tagged = [
+            record for record in catalog.values()
+            if topic in ( record.get( "topics" ) or () )
+    ]
+
+    def sort_key( record ):
+        order = record.get( "topic_order" )
+        return (
+                order is None,
+                order if order is not None else 0,
+                _primary_flag( record ),
+        )
+
+    tagged.sort( key=sort_key )
+    tagged_dests = { record[ "dest" ] for record in tagged }
+    fallback = []
+    for dest in _TOPIC_DESTS.get( topic ) or ():
+        if dest in tagged_dests:
+            continue
         record = catalog.get( dest )
         if record is not None:
-            records.append( record )
-    return records
+            fallback.append( record )
+    return tagged + fallback
+
+
+def _is_known_topic( topic: str ) -> bool:
+    return topic in _TOPIC_ORDER
 
 
 def _primary_records_for_topic( topic: str ) -> list[dict]:
@@ -560,7 +588,7 @@ def _join_flag_list( flags ) -> str:
 
 
 def _leaves_from_structure( spec: dict ) -> list[tuple[str, str]]:
-    """``requires`` → ``prose`` → ``example`` → ``refused with`` leaf order."""
+    """``requires`` → ``prose`` → derived → ``example`` → ``refused with``."""
     leaves = []
     requires = spec.get( "requires" ) or ()
     if requires:
@@ -570,6 +598,13 @@ def _leaves_from_structure( spec: dict ) -> list[tuple[str, str]]:
     prose = spec.get( "prose" )
     if prose:
         leaves.append( ( "prose", prose ) )
+    derived = spec.get( "derived_default" )
+    if derived:
+        text = " ".join( str( derived ).split() ).strip()
+        if text and not text.endswith( ( ".", "!", "?" ) ):
+            text = text + "."
+        if text:
+            leaves.append( ( "default", text ) )
     for example in spec.get( "examples" ) or ():
         leaves.append( ( "example", "example: " + example ) )
     refused = spec.get( "refused_with" ) or ()
@@ -580,10 +615,34 @@ def _leaves_from_structure( spec: dict ) -> list[tuple[str, str]]:
     return leaves
 
 
+def _structure_for( record: dict ) -> dict | None:
+    """Prefer co-located ``help_spec``; fall back to central bootstrap maps."""
+    spec = record.get( "help_spec" )
+    if spec:
+        return spec
+    return _OPTION_STRUCTURE.get( record.get( "dest" ) )
+
+
+def _related_for( record: dict ):
+    spec = record.get( "help_spec" ) or {}
+    related = spec.get( "related" )
+    if related:
+        return related
+    return _OPTION_RELATED.get( record.get( "dest" ) )
+
+
+def _current_for( record: dict ) -> str | None:
+    spec = record.get( "help_spec" ) or {}
+    if "current" in spec and spec.get( "current" ) is not None:
+        return str( spec[ "current" ] )
+    value = _CURRENT_VALUE.get( record.get( "dest" ) )
+    return str( value ) if value is not None else None
+
+
 def _split_help_leaves( record: dict ) -> list[tuple[str, str]]:
     """Build ``(kind, text)`` leaves for a non-choice option."""
     dest = record.get( "dest" )
-    structured = _OPTION_STRUCTURE.get( dest )
+    structured = _structure_for( record )
     if structured:
         return _leaves_from_structure( structured )
 
@@ -829,7 +888,7 @@ def _format_option_block( record: dict, first: str, carried: str, width: int ) -
         return _format_choice_block( record, first, carried, width )
 
     head = as_subdued( first ) + _styled_flag( record )
-    current = _CURRENT_VALUE.get( record[ "dest" ] )
+    current = _current_for( record )
     if current:
         head = head + _styled_current_suffix( current )
     lines = [ head ]
@@ -852,7 +911,7 @@ def _format_option_block( record: dict, first: str, carried: str, width: int ) -
                         "Deprecated alias {}".format( _primary_flag( alias_rec ) ),
                 )
         )
-    related = _OPTION_RELATED.get( record[ "dest" ] )
+    related = _related_for( record )
 
     if not leaves and not related:
         return lines
@@ -941,7 +1000,7 @@ def format_topic_index_lines( width: int = 78 ) -> list[str]:
 
 def format_topic_help_lines( topic: str, width: int = 78 ) -> list[str]:
     ensure_cuppa_option_catalog()
-    if topic not in _TOPIC_DESTS:
+    if not _is_known_topic( topic ):
         known = ", ".join( _TOPIC_ORDER )
         return [
                 "",
@@ -1030,7 +1089,7 @@ def parse_help_argv( argv ):
         if not rest:
             return ( "index", None )
         token = rest[0]
-        if token in _TOPIC_DESTS or token == "all":
+        if _is_known_topic( token ) or token == "all":
             if token == "all":
                 return (
                         "error",
@@ -1055,7 +1114,7 @@ def parse_help_argv( argv ):
     topic = topic.strip()
     if not topic:
         return ( "index", None )
-    if topic in _TOPIC_DESTS:
+    if _is_known_topic( topic ):
         return ( "topic", topic )
     return ( "option", topic )
 
@@ -1075,7 +1134,7 @@ def render_help_request( kind, payload, out=None, width: int = 78 ) -> int:
         if kind == "topic":
             lines = format_topic_help_lines( payload, width=width )
             write_report_lines( lines, out=out )
-            return 0 if payload in _TOPIC_DESTS else 2
+            return 0 if _is_known_topic( payload ) else 2
         if kind == "option":
             lines = format_option_help_lines( payload, width=width )
             write_report_lines( lines, out=out )

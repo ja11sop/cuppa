@@ -53,6 +53,40 @@ def test_tip_local_option_flags_track_takes_value( monkeypatch ):
     cuppa_options.reset_tip_local_options()
 
 
+def test_add_option_stores_help_spec_and_synthesizes_flat_help( monkeypatch ):
+    cuppa_options.reset_option_catalog()
+    seen = []
+
+    def _fake_add_option( *args, **kwargs ):
+        seen.append( ( args, dict( kwargs ) ) )
+
+    monkeypatch.setattr( cuppa_options.SCons.Script, "AddOption", _fake_add_option )
+    cuppa_options.add_option(
+            "--stage-develop",
+            dest="stage-develop",
+            action="store_true",
+            topics=( "develop", ),
+            topic_order=20,
+            help_spec={
+                    "requires": ( "--develop", ),
+                    "prose": "Nest-build develop trees.",
+                    "examples": ( "--develop --stage-develop", ),
+            },
+    )
+    assert len( seen ) == 1
+    _args, kwargs = seen[0]
+    assert "topics" not in kwargs
+    assert "help_spec" not in kwargs
+    assert "topic_order" not in kwargs
+    assert "Requires --develop" in kwargs[ "help" ]
+    assert "Nest-build develop trees." in kwargs[ "help" ]
+    record = cuppa_options.option_catalog()[ "stage-develop" ]
+    assert record[ "topics" ] == ( "develop", )
+    assert record[ "topic_order" ] == 20
+    assert record[ "help_spec" ][ "requires" ] == ( "--develop", )
+    cuppa_options.reset_option_catalog()
+
+
 def test_resolve_conf_setting_key_accepts_flag_and_file_forms( monkeypatch ):
     cuppa_options.reset_option_catalog()
     monkeypatch.setattr( cuppa_options.SCons.Script, "AddOption", lambda *a, **k: None )

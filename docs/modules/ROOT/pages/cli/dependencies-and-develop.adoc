@@ -4,6 +4,8 @@
 Dependency options come from two sources. Cuppa registers global develop/location policy, while
 each dependency declared by the project can register options under its own name. Therefore this
 page documents the patterns; `cuppa -D -h` shows the concrete names available in your project.
+For Cuppa's global develop flags without loading a project, use
+`cuppa --help-topic=develop` (or `cuppa help develop`).
 
 == Selecting develop copies
 

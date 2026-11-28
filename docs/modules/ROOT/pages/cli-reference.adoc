@@ -55,13 +55,14 @@ family as `--info` / `--show-conf`):
 ----
 cuppa --help-topic=
 cuppa --help-topic=configure
+cuppa --help-topic=develop
 cuppa --help-topic=--save-conf
 cuppa --help-topic=output
 ----
 
 `cuppa help`, `cuppa help configure`, and `cuppa help --save-conf` are optional
-short forms for the same reports. Topics today: `configure`, `storage`, `output`.
-More families follow the
+short forms for the same reports. Topics today: `configure`, `storage`,
+`develop`, `output`. More families follow the
 https://github.com/ja11sop/cuppa/blob/master/design/plans/cli-help-topics.md[cli-help-topics]
 plan. Single-option help shows related global/project twins when they exist
 (for example `--save-conf` / `--save-global-conf`). Deprecated and alternate

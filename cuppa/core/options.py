@@ -20,6 +20,9 @@ _tip_local_flags: dict[str, bool] = {}
 # Keyed by dest; later registration with the same dest replaces the entry.
 _option_catalog: dict[str, dict] = {}
 
+# Popped before ``AddOption`` — SCons/optparse does not accept these.
+_CUPPA_OPTION_KWARGS = frozenset( ( "topics", "topic_order", "help_spec" ) )
+
 
 def reset_tip_local_options() -> None:
     """Clear tip-local option tracking (tests / process boundaries)."""
@@ -73,7 +76,81 @@ def _option_takes_separate_value( kwargs: dict ) -> bool:
     return False
 
 
+def _as_str_tuple( value ) -> tuple[str, ...]:
+    if not value:
+        return ()
+    if isinstance( value, str ):
+        return ( value, )
+    return tuple( str( item ) for item in value )
+
+
+def _normalize_help_spec( raw ) -> dict | None:
+    """Immutable-ish help_spec for the catalog (None when absent)."""
+    if not raw:
+        return None
+    if not isinstance( raw, dict ):
+        raise TypeError( "help_spec must be a dict" )
+    spec = dict( raw )
+    for key in ( "requires", "refused_with", "examples", "topics" ):
+        if key in spec:
+            spec[ key ] = _as_str_tuple( spec[ key ] )
+    related = spec.get( "related" )
+    if related is not None:
+        spec[ "related" ] = tuple( dict( entry ) for entry in related )
+    choice_help = spec.get( "choice_help" )
+    if choice_help is not None:
+        spec[ "choice_help" ] = tuple( tuple( row ) for row in choice_help )
+    return spec
+
+
+def flat_help_from_spec( help_spec ) -> str:
+    """SCons ``help=`` one-liner derived from structured ``help_spec``."""
+    if not help_spec:
+        return ""
+    chunks = []
+    prose = help_spec.get( "prose" )
+    if prose:
+        text = " ".join( str( prose ).split() ).strip()
+        if text and not text.endswith( ( ".", "!", "?" ) ):
+            text = text + "."
+        if text:
+            chunks.append( text )
+    requires = help_spec.get( "requires" ) or ()
+    if requires:
+        chunks.append( "Requires {}.".format( " or ".join( requires ) ) )
+    refused = help_spec.get( "refused_with" ) or ()
+    if refused:
+        chunks.append( "Refused with {}.".format( " or ".join( refused ) ) )
+    derived = help_spec.get( "derived_default" )
+    if derived:
+        text = " ".join( str( derived ).split() ).strip()
+        if text and not text.endswith( ( ".", "!", "?" ) ):
+            text = text + "."
+        if text:
+            chunks.append( text )
+    overview = help_spec.get( "overview" )
+    if overview and not prose:
+        text = " ".join( str( overview ).split() ).strip()
+        if text and not text.endswith( ( ".", "!", "?" ) ):
+            text = text + "."
+        if text:
+            chunks.append( text )
+    return " ".join( chunks )
+
+
 def _register_option( args, kwargs, *, tip_local: bool ) -> None:
+    cuppa_kwargs = {
+            key: kwargs.pop( key )
+            for key in list( kwargs )
+            if key in _CUPPA_OPTION_KWARGS
+    }
+    help_spec = _normalize_help_spec( cuppa_kwargs.get( "help_spec" ) )
+    topics = _as_str_tuple( cuppa_kwargs.get( "topics" ) )
+    topic_order = cuppa_kwargs.get( "topic_order" )
+    if help_spec is not None:
+        # Structured help is the source of truth; flat -h is derived.
+        kwargs[ "help" ] = flat_help_from_spec( help_spec )
+
     SCons.Script.AddOption( *args, **kwargs )
     takes_value = _option_takes_separate_value( kwargs )
     flags = _option_strings( args )
@@ -90,6 +167,9 @@ def _register_option( args, kwargs, *, tip_local: bool ) -> None:
                 "takes_value": takes_value,
                 "choices": tuple( choices ) if choices else None,
                 "default": kwargs.get( "default" ),
+                "topics": topics,
+                "topic_order": topic_order,
+                "help_spec": help_spec,
         }
     for flag in flags:
         # Normalise short forms out of tip-local tracking (tips use long opts).
@@ -104,7 +184,11 @@ def _register_option( args, kwargs, *, tip_local: bool ) -> None:
 
 
 def add_option( *args, **kwargs ):
-    """Register a Cuppa-owned CLI option (not dropped from nest argv)."""
+    """Register a Cuppa-owned CLI option (not dropped from nest argv).
+
+    Cuppa-only kwargs (``topics``, ``topic_order``, ``help_spec``) are stored on
+    the structured-help catalog and never forwarded to SCons ``AddOption``.
+    """
     _register_option( args, kwargs, tip_local=False )
 
 
