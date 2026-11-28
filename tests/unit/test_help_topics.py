@@ -78,7 +78,7 @@ def test_topic_index_lists_bootstrap_topics():
     assert "develop" in text
     assert "output" in text
     assert "--help-topic=" in text
-    assert "develop (15)" in text
+    assert "develop (16)" in text
 
 
 def test_develop_topic_requires_refused_and_current():
@@ -129,6 +129,36 @@ def test_output_topic_comes_from_colocated_help_spec():
     assert "output (13)" in index
 
 
+def test_configure_topic_comes_from_colocated_help_spec():
+    help_topics.reset_help_catalog_state()
+    help_topics.ensure_cuppa_option_catalog()
+    from cuppa.core import options as cuppa_options
+    record = cuppa_options.option_catalog()[ "remove_settings" ]
+    assert "configure" in record[ "topics" ]
+    assert record[ "help_spec" ][ "examples" ]
+    assert "configure" not in help_topics._TOPIC_DESTS
+    assert help_topics._OPTION_STRUCTURE == {}
+    plain = strip_ansi( help_topics.format_topic_help( "configure" ) )
+    assert "example: --remove-settings=terse-output,native-output" in plain
+    assert "example: --use-conf=_cuppa/configure.conf" in plain
+
+
+def test_storage_topic_comes_from_colocated_help_spec():
+    help_topics.reset_help_catalog_state()
+    help_topics.ensure_cuppa_option_catalog()
+    from cuppa.core import options as cuppa_options
+    record = cuppa_options.option_catalog()[ "list_format" ]
+    assert "storage" in record[ "topics" ]
+    assert "develop" in record[ "topics" ]
+    assert record[ "help_spec" ][ "choice_help" ]
+    assert help_topics._TOPIC_DESTS == {}
+    assert help_topics._CHOICE_HELP == {}
+    assert help_topics._CURRENT_VALUE == {}
+    plain = strip_ansi( help_topics.format_topic_help( "storage" ) )
+    assert "requires: -c/--clean" in plain
+    assert "--list-format={text|verbose|json}" in plain
+
+
 def test_storage_folds_aliases_and_shows_current_values():
     plain = strip_ansi( help_topics.format_topic_help( "storage" ) )
     assert "--build-root=DESTINATION_PATH (current _build)" in plain
@@ -175,11 +205,13 @@ def test_list_available_reports_related_list_format_and_order():
 
 def test_deep_clean_mentions_short_clean_flag():
     plain = strip_ansi( help_topics.format_option_help( "--deep-clean" ) )
+    assert "requires: -c/--clean" in plain
     assert "-c" in plain
     assert "--clean" in plain
-    assert "project build products only" in plain
+    assert "project build" in plain
+    assert "products only" in plain
     assert "'b2 --clean'" in plain
-    assert "'cmake --build --target clean'" in plain
+    assert "'cmake --build --target" in plain
     assert "--purge-dependencies" in plain
     assert "--wipe-dependencies" in plain
 

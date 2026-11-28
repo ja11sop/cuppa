@@ -17,11 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   unions, ``(current …)`` defaults on the flag line, derived
   ``If not specified`` leaves only when a value tracks another setting, and
   folded deprecated / alt-spelling aliases. Topics: ``configure``,
-  ``storage``, ``develop``, ``output``.   The ``develop`` and ``output`` topics are registered via co-located
-  ``topics=`` / ``help_spec`` on ``add_option`` (flat SCons ``help=`` is derived
-  from the same dict); configure / storage still use the bootstrap maps while
-  they migrate. Bare ``cuppa --help`` / ``-h`` still use SCons' flat dump after
-  ``-D``. Plan: ``design/plans/cli-help-topics.md``.
+  ``storage``, ``develop``, ``output``.   Bootstrap topics (``configure``, ``storage``, ``develop``, ``output``) are
+  registered via co-located ``topics=`` / ``help_spec`` on ``add_option`` (flat
+  SCons ``help=`` is derived from the same dict). ``--list-format`` appears in
+  both ``storage`` and ``develop``. Bare ``cuppa --help`` / ``-h`` still use
+  SCons' flat dump after ``-D``. Plan: ``design/plans/cli-help-topics.md``.
 
 - ``StagePackageLibraries`` / ``CollectPackageLibraries`` copy Cuppa package
   shared libraries next to tip programs (sibling ``lib/``; Windows: beside the

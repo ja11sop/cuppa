@@ -38,39 +38,8 @@ from cuppa.utility.console_report import write_report_lines
 # registrations can carry ``topics=`` tags without breaking this table.
 # Alias dests may appear here for catalog completeness; display folds them
 # under their canonical option and omits them from the topic count.
-_TOPIC_DESTS = {
-        "configure": (
-                "show_conf",
-                "show_global_conf",
-                "save_conf",
-                "save_global_conf",
-                "update_conf",
-                "update_global_conf",
-                "remove_settings",
-                "remove_global_settings",
-                "clear_conf",
-                "clear_global_conf",
-                "use_conf",
-        ),
-        "storage": (
-                "build_root",
-                "artefacts_root",
-                "artifacts_root",
-                "storage_root",
-                "dependencies_root",
-                "downloads_root",
-                "download_root",
-                "cache_root",
-                "deep-clean",
-                "list_builds",
-                "remove_builds",
-                "remove_all_builds",
-                "list_available_reports",
-                "list_format",
-        ),
-        # ``develop`` / ``output`` membership come from ``topics=`` on
-        # ``location_options`` / ``output_options`` (co-located help_spec).
-}
+# Bootstrap dest lists — empty once families use ``topics=`` on add_option.
+_TOPIC_DESTS = {}
 
 _TOPIC_BLURBS = {
         "configure": "Project and global configure.conf / ~/.cuppaconfig flags",
@@ -85,129 +54,22 @@ _TOPIC_ORDER = ( "configure", "storage", "develop", "output" )
 # over an "If not specified" leaf when the value is a fixed default (not derived
 # from another setting). Early-exit help has no project env, so these are the
 # package defaults — the same numbers operators see before configure.conf.
-_CURRENT_VALUE = {
-        "build_root": "_build",
-        "artefacts_root": "_artefacts",
-        "storage_root": "~/.cuppa",
-        "dependencies_root": "~/.cuppa/dependencies",
-        "downloads_root": "~/.cuppa/downloads",
-}
+# Fixed ``(current …)`` values — migrated flags use ``help_spec["current"]``.
+_CURRENT_VALUE = {}
 
-# Keep an "If not specified then <derived>…" leaf only when the value tracks
-# another setting (so changing that setting changes this one indirectly).
-# Migrated flags use ``help_spec["derived_default"]`` instead.
-_DERIVED_DEFAULT_DESTS = frozenset( (
-        "dependencies_root",
-        "downloads_root",
-) )
+# Flat-help ``If not specified…`` extraction — migrated flags use
+# ``help_spec["derived_default"]`` instead.
+_DERIVED_DEFAULT_DESTS = frozenset()
 
-# Related flags nested under a non-choice option (same ``related:`` chrome as
-# choice help). Topic order lists ``--list-available-reports`` before
-# ``--list-format`` so the related child follows its parent in the topic.
-_OPTION_RELATED = {
-        "list_available_reports": (
-                {
-                        "flag": "--list-format",
-                        "choices": ( "text", "verbose", "json" ),
-                        "blurb": (
-                                "Output format for this listing (and other "
-                                "--list-* reports)."
-                        ),
-                },
-        ),
-}
+# Related nested trees — migrated flags use ``help_spec["related"]``.
+_OPTION_RELATED = {}
 
 # Structured non-choice leaves: requires → prose → example(s) → refused with.
-# When present, replaces free-form help splitting for topic / option pages.
-# Migrated families use co-located ``help_spec`` instead.
-_OPTION_STRUCTURE = {
-        "remove_settings": {
-                "prose": (
-                        "Remove flags from the project configure.conf. "
-                        "FLAG_LIST is a comma-separated list of CLI names "
-                        "(e.g. terse-output or --terse-output), matching how "
-                        "--save-conf records them. File keys (e.g. "
-                        "terse_output) also work. Inspect with --show-conf."
-                ),
-                "examples": (
-                        "--remove-settings=terse-output,native-output",
-                ),
-        },
-        "remove_global_settings": {
-                "prose": (
-                        "Remove flags from ~/.cuppaconfig. FLAG_LIST is a "
-                        "comma-separated list of CLI names (e.g. "
-                        "terse-output or --terse-output), matching how "
-                        "--save-conf records them. File keys (e.g. "
-                        "terse_output) also work. Inspect with "
-                        "--show-global-conf."
-                ),
-                "examples": (
-                        "--remove-global-settings=terse-output,native-output",
-                ),
-        },
-        "use_conf": {
-                "prose": (
-                        "Read and write CONFIGURATION_PATH instead of the "
-                        "project configure.conf."
-                ),
-                "examples": ( "--use-conf=_cuppa/configure.conf", ),
-        },
-}
+# Fallback only — migrated families use co-located ``help_spec``.
+_OPTION_STRUCTURE = {}
 
-# Structured choice help (overrides flat help prose for topic / option pages).
-# Migrated enums use ``help_spec`` ``overview`` / ``choice_help`` instead.
-_CHOICE_HELP = {
-        "list_format": {
-                "overview": (
-                        "Output format for --list-* options (including --list-develop / "
-                        "--list-publishers / --list-toolchains / --list-available-reports)."
-                ),
-                "choices": (
-                        (
-                                "text",
-                                "default",
-                                "Normal text output optimised for humans to read.",
-                        ),
-                        (
-                                "verbose",
-                                None,
-                                "Same as text but with LOCATION information when used with "
-                                "--list-dependencies and --list-downloads.",
-                        ),
-                        (
-                                "json",
-                                None,
-                                "The full verbose output in machine-readable format.",
-                        ),
-                ),
-                # Nested under a muted/bold ``related:`` heading — each entry is
-                # a related flag (optional choice union) plus muted blurb.
-                "related": (
-                        {
-                                "flag": "--list-scope",
-                                "choices": (
-                                        "all",
-                                        "resolve",
-                                        "referenced",
-                                        "unreferenced",
-                                        "compact",
-                                ),
-                                "blurb": (
-                                        "Section filtering for dependency and "
-                                        "download listings."
-                                ),
-                        },
-                        {
-                                "flag": "--list-location",
-                                "blurb": (
-                                        "Working-copy LOCATION overlay for "
-                                        "--list-dependencies."
-                                ),
-                        },
-                ),
-        },
-}
+# Structured choice help — migrated enums use ``help_spec`` ``choice_help``.
+_CHOICE_HELP = {}
 
 _ALIAS_HELP_RE = re.compile(
         r"^(?P<kind>Deprecated alias|US spelling alias|Alias) for (?P<flag>--[\w-]+)\.?$",
