@@ -69,7 +69,7 @@ def test_render_unknown_option_exits_2():
     code = help_topics.render_help_request( "option", "--not-a-real-cuppa-flag", out=out )
     assert code == 2
     plain = out.getvalue().lower()
-    assert "unknown [" in plain
+    assert "unknown topic or flag [" in plain
     assert "did you mean" in plain or "topic index" in plain
 
 
@@ -85,17 +85,36 @@ def test_fuzzy_resolves_unique_topic_typo():
 
 
 def test_fuzzy_suggestions_when_ambiguous_or_unknown():
-    suggestions = help_topics._ranked_help_suggestions( "cascad" )
-    assert any( item == "cascade" for item in suggestions )
+    topics, flags = help_topics._ranked_help_suggestion_groups( "cascad" )
+    assert "cascade" in topics
     out = io.StringIO()
     code = help_topics.render_help_request(
             "option", "--save-confffff", out=out
     )
     assert code == 2
     plain = strip_ansi( out.getvalue() )
-    assert "unknown [" in plain
+    assert "unknown topic or flag [" in plain
     assert "Did you mean" in plain
+    assert "flags" in plain
     assert "--save-conf" in plain or "--save-global-conf" in plain
+
+
+def test_fuzzy_unknown_groups_topics_and_flags():
+    out = io.StringIO()
+    code = help_topics.render_help_request( "option", "conf", out=out )
+    assert code == 2
+    plain = strip_ansi( out.getvalue() )
+    assert "unknown topic or flag [conf]" in plain
+    assert "Did you mean" in plain
+    assert "topics" in plain
+    assert "flags" in plain
+    assert "configure" in plain
+    mean_at = plain.index( "Did you mean" )
+    topics_at = plain.index( "topics", mean_at )
+    flags_at = plain.index( "flags", mean_at )
+    configure_at = plain.index( "configure", mean_at )
+    assert mean_at < topics_at < configure_at < flags_at
+    assert "--clear-conf" in plain or "--save-conf" in plain
 
 
 def test_no_pager_flag_ignored_when_parsing_help_token():

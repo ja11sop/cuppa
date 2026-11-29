@@ -44,7 +44,9 @@ _PAGER_OFF_VALUES = frozenset( ( "0", "off", "false", "never", "no" ) )
 _PAGER_DEFAULT_ON = frozenset( ( "", "1", "on", "true", "yes", "less" ) )
 _FUZZY_MIN_TOKEN = 3
 _FUZZY_SUGGESTION_LIMIT = 5
-_FUZZY_CUTOFF = 0.55
+# Edit-distance only when substring finds nothing; keep high enough that
+# short needles like ``conf`` do not pull in ``scons``.
+_FUZZY_CUTOFF = 0.72
 
 
 # Bootstrap topic → dest list (B-module-map). Extend as topics grow; later
@@ -1378,79 +1380,105 @@ def _normalise_fuzzy_token( token: str ) -> str:
     return text.lower()
 
 
-def _ranked_help_suggestions( token: str, limit: int = _FUZZY_SUGGESTION_LIMIT ) -> list[str]:
-    """Ordered topic / flag suggestions for an unknown help token."""
+def _ranked_help_suggestion_groups(
+        token: str,
+        limit: int = _FUZZY_SUGGESTION_LIMIT,
+) -> tuple[list[str], list[str]]:
+    """Ranked ``(topics, flags)`` suggestions for an unknown help token."""
     ensure_cuppa_option_catalog()
     needle = _normalise_fuzzy_token( token )
     if not needle:
-        return []
+        return ( [], [] )
     topics = list( effective_topic_order() )
     flags = list( _help_flag_spellings() )
-    ranked: list[tuple[float, str]] = []
-    seen = set()
+    topic_ranked: list[tuple[float, str]] = []
+    flag_ranked: list[tuple[float, str]] = []
+    topic_seen = set()
+    flag_seen = set()
 
-    def add( score: float, label: str ) -> None:
-        if not label or label in seen:
+    def add_topic( score: float, label: str ) -> None:
+        if not label or label in topic_seen:
             return
-        seen.add( label )
-        ranked.append( ( score, label ) )
+        topic_seen.add( label )
+        topic_ranked.append( ( score, label ) )
+
+    def add_flag( score: float, label: str ) -> None:
+        if not label or label in flag_seen:
+            return
+        flag_seen.add( label )
+        flag_ranked.append( ( score, label ) )
 
     raw = str( token or "" ).strip()
     for topic in topics:
         lower = topic.lower()
         if needle == lower:
-            add( 1.0, topic )
+            add_topic( 1.0, topic )
         elif len( needle ) >= _FUZZY_MIN_TOKEN and needle in lower:
-            add( 0.9, topic )
+            add_topic( 0.9, topic )
     for flag in flags:
         lower = flag.lower()
         bare = lower[2:] if lower.startswith( "--" ) else lower.lstrip( "-" )
         if raw == flag or needle == bare:
-            add( 1.0, flag )
+            add_flag( 1.0, flag )
         elif len( needle ) >= _FUZZY_MIN_TOKEN and (
                 needle in lower or needle in bare
         ):
-            add( 0.85, flag )
+            add_flag( 0.85, flag )
 
-    topic_close = difflib.get_close_matches(
-            needle,
-            [ topic.lower() for topic in topics ],
-            n=limit,
-            cutoff=_FUZZY_CUTOFF,
-    )
-    topic_by_lower = { topic.lower(): topic for topic in topics }
-    for match in topic_close:
-        add( 0.7, topic_by_lower[ match ] )
+    # Edit-distance is a typo fallback only — substring hits already cover
+    # intentional prefixes such as ``conf`` → ``configure``.
+    if not topic_ranked:
+        topic_close = difflib.get_close_matches(
+                needle,
+                [ topic.lower() for topic in topics ],
+                n=limit,
+                cutoff=_FUZZY_CUTOFF,
+        )
+        topic_by_lower = { topic.lower(): topic for topic in topics }
+        for match in topic_close:
+            add_topic( 0.7, topic_by_lower[ match ] )
 
-    flag_pool = flags
-    close_needle = raw if raw.startswith( "-" ) else "--" + needle
-    flag_close = difflib.get_close_matches(
-            close_needle,
-            flag_pool,
-            n=limit,
-            cutoff=_FUZZY_CUTOFF,
-    )
-    for match in flag_close:
-        add( 0.65, match )
-    # Also try bare dest-style against long-opt names.
-    bare_close = difflib.get_close_matches(
-            needle,
-            [
-                    flag[2:] if flag.startswith( "--" ) else flag.lstrip( "-" )
-                    for flag in flags
-            ],
-            n=limit,
-            cutoff=_FUZZY_CUTOFF,
-    )
-    bare_to_flag = {}
-    for flag in flags:
-        bare = flag[2:] if flag.startswith( "--" ) else flag.lstrip( "-" )
-        bare_to_flag.setdefault( bare, flag )
-    for match in bare_close:
-        add( 0.6, bare_to_flag.get( match, "--" + match ) )
+    if not flag_ranked:
+        close_needle = raw if raw.startswith( "-" ) else "--" + needle
+        flag_close = difflib.get_close_matches(
+                close_needle,
+                flags,
+                n=limit,
+                cutoff=_FUZZY_CUTOFF,
+        )
+        for match in flag_close:
+            add_flag( 0.65, match )
+        bare_close = difflib.get_close_matches(
+                needle,
+                [
+                        flag[2:] if flag.startswith( "--" ) else flag.lstrip( "-" )
+                        for flag in flags
+                ],
+                n=limit,
+                cutoff=_FUZZY_CUTOFF,
+        )
+        bare_to_flag = {}
+        for flag in flags:
+            bare = flag[2:] if flag.startswith( "--" ) else flag.lstrip( "-" )
+            bare_to_flag.setdefault( bare, flag )
+        for match in bare_close:
+            add_flag( 0.6, bare_to_flag.get( match, "--" + match ) )
 
-    ranked.sort( key=lambda item: ( -item[0], item[1] ) )
-    return [ label for _, label in ranked[ : limit ] ]
+    topic_ranked.sort( key=lambda item: ( -item[0], item[1] ) )
+    flag_ranked.sort( key=lambda item: ( -item[0], item[1] ) )
+    return (
+            [ label for _, label in topic_ranked[ : limit ] ],
+            [ label for _, label in flag_ranked[ : limit ] ],
+    )
+
+
+def _ranked_help_suggestions(
+        token: str,
+        limit: int = _FUZZY_SUGGESTION_LIMIT,
+) -> list[str]:
+    """Flat topic-then-flag suggestions (tests / callers that want one list)."""
+    topics, flags = _ranked_help_suggestion_groups( token, limit=limit )
+    return list( topics ) + list( flags )
 
 
 def resolve_help_token( token: str ):
@@ -1512,31 +1540,62 @@ def resolve_help_token( token: str ):
     return None
 
 
-def _format_unknown_help_lines( token: str, width: int = 78 ) -> list[str]:
-    """Unknown topic/option chrome with ranked ``Did you mean`` suggestions."""
-    del width  # signature kept parallel with other format_*_lines helpers
-    tee, elbow, pipe, _gap = storage.glyphs()
+def _append_unknown_suggestion_group(
+        lines: list[str],
+        label: str,
+        items: list[str],
+        first: str,
+        carried: str,
+) -> None:
+    """One ``topics`` / ``flags`` nest under ``Did you mean``."""
+    tee, elbow, pipe, gap = storage.glyphs()
     stub = pipe.rstrip()
-    suggestions = _ranked_help_suggestions( token )
+    lines.append( as_subdued( first ) + as_notice( label ) )
+    lines.append( as_subdued( carried + stub ) )
+    total = len( items )
+    for index, item in enumerate( items ):
+        last = index == total - 1
+        leaf_first = carried + ( elbow if last else tee )
+        lines.append(
+                as_subdued( leaf_first )
+                + as_emphasised( as_info( item ) )
+        )
+        if not last:
+            lines.append( as_subdued( carried + stub ) )
+
+
+def _format_unknown_help_lines( token: str, width: int = 78 ) -> list[str]:
+    """Unknown chrome with ``Did you mean`` → ``topics`` / ``flags`` nests."""
+    del width  # signature kept parallel with other format_*_lines helpers
+    tee, elbow, pipe, gap = storage.glyphs()
+    stub = pipe.rstrip()
+    topic_hits, flag_hits = _ranked_help_suggestion_groups( token )
     lines = [
             "",
-            _help_title( "unknown [{}]".format( token ) ),
+            _help_title( "unknown topic or flag [{}]".format( token ) ),
             as_subdued( stub ),
     ]
-    if suggestions:
-        lines.append( as_subdued( tee ) + as_notice( "Did you mean" ) )
-        lines.append( as_subdued( stub ) )
-        total = len( suggestions )
-        for index, label in enumerate( suggestions ):
+    groups = []
+    if topic_hits:
+        groups.append( ( "topics", topic_hits ) )
+    if flag_hits:
+        groups.append( ( "flags", flag_hits ) )
+    if groups:
+        # Root: Did you mean, then index footer.
+        mean_first = tee
+        mean_carried = pipe
+        lines.append( as_subdued( mean_first ) + as_notice( "Did you mean" ) )
+        lines.append( as_subdued( mean_carried + stub ) )
+        total = len( groups )
+        for index, ( label, items ) in enumerate( groups ):
             last = index == total - 1
-            first = elbow if last else tee
-            if label.startswith( "-" ):
-                painted = as_emphasised( as_info( label ) )
-            else:
-                painted = as_emphasised( as_info( label ) )
-            lines.append( as_subdued( first ) + painted )
+            group_first = mean_carried + ( elbow if last else tee )
+            group_carried = mean_carried + ( gap if last else pipe )
+            _append_unknown_suggestion_group(
+                    lines, label, items, group_first, group_carried
+            )
             if not last:
-                lines.append( as_subdued( stub ) )
+                lines.append( as_subdued( mean_carried + stub ) )
         lines.append( as_subdued( stub ) )
         lines.append(
                 as_subdued( elbow )
@@ -1805,7 +1864,8 @@ def render_help_request(
             lines = format_option_help_lines( payload, width=width )
             write_help_report_lines( lines, out=out, argv=argv )
             unknown = any(
-                    "unknown [" in strip_ansi( line ).lower() for line in lines
+                    "unknown topic or flag [" in strip_ansi( line ).lower()
+                    for line in lines
             )
             return 2 if unknown else 0
         if kind == "error":
