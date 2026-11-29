@@ -1536,25 +1536,52 @@ class GitlabPackageDependencyException(Exception):
 class GitlabPackageDependency:
 
     _options = {
-        "registry"       : { "help": "package registry to build against", },
-        "package"        : { "help": "package to build against from the specified registry", },
-        "version"        : { "help": "package version to build against", },
-        "variant"        : { "help": "package variant to build against", },
-        "library-prefix" : { "help": "package library prefix that can be used (or omitted) when referencing libs from the package", },
-        "pkg-config-dir" : { "help": "package pkg-config folder to use to find pc files", },
-        "develop"        : { "help": "local package to build against when in develop mode", },
+        "registry"       : {
+            "help": "package registry to build against",
+            "metavar": "REGISTRY_URL",
+        },
+        "package"        : {
+            "help": "package to build against from the specified registry",
+            "metavar": "PACKAGE_NAME",
+        },
+        "version"        : {
+            "help": "package version to build against",
+            "metavar": "VERSION",
+        },
+        "variant"        : {
+            "help": "package variant to build against",
+            "metavar": "VARIANT",
+        },
+        "library-prefix" : {
+            "help": "package library prefix that can be used (or omitted) when referencing libs from the package",
+            "metavar": "LIBRARY_PREFIX",
+        },
+        "pkg-config-dir" : {
+            "help": "package pkg-config folder to use to find pc files",
+            "metavar": "PKG_CONFIG_DIR",
+        },
+        "develop"        : {
+            "help": "local package to build against when in develop mode",
+            "metavar": "DEVELOP_PATH",
+        },
         "package-source" : {
             "help": "repository this package is published from, optionally pinned as url@branch; "
                     "used to clone a develop working copy and to find a publisher tree for cascade",
+            "metavar": "URL[@BRANCH]",
         },
-        "custom-token"   : { "help": "custom token that should be used to authenticate with the registry", },
+        "custom-token"   : {
+            "help": "custom token that should be used to authenticate with the registry",
+            "metavar": "TOKEN",
+        },
         "os-override"    : {
             "help": "OS segment override for registry lookup (does not change published stems)",
             "scope": "package-manager-override",
+            "metavar": "OS_ID",
         },
         "toolchain-override": {
             "help": "toolchain token override for registry lookup (for example gcc152 or gcc15)",
             "scope": "package-manager-override",
+            "metavar": "TOOLCHAIN_TOKEN",
         },
     }
 
@@ -1583,16 +1610,20 @@ class GitlabPackageDependency:
             option_id = GitlabPackageDependency.option_id(
                     self._manager, self._name, option, attributes
             )
-            self._add_option(
-                    '--' + option_id,
-                    dest   = option_id,
-                    type   = 'string',
-                    nargs  = 1,
-                    action = 'store',
-                    help   = " ".join( [
-                        "package", self._manager, self._name, attributes['help']
-                    ] )
-            )
+            # Auto-topic: package dependency name (cuppa help <name>).
+            kwargs = {
+                    "dest": option_id,
+                    "type": "string",
+                    "nargs": 1,
+                    "action": "store",
+                    "topics": ( self._name, ),
+                    "dependency_kind": "gitlab-package",
+                    "help": "{}: {}".format( self._name, attributes["help"] ),
+            }
+            metavar = attributes.get( "metavar" )
+            if metavar:
+                kwargs[ "metavar" ] = metavar
+            self._add_option( "--" + option_id, **kwargs )
 
 
     @classmethod

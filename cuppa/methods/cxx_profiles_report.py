@@ -10,7 +10,10 @@
 from cuppa.colourise import as_error, as_notice
 from cuppa.cpp.profiles_report_collector import ProfilesDiagnosticCollector
 from cuppa.log import logger
-from cuppa.reports.link_style import REPORT_LINK_STYLES
+from cuppa.reports.link_style import (
+        REPORT_LINK_STYLE_CHOICE_HELP,
+        REPORT_LINK_STYLES,
+)
 
 _inventory_ignore_errors_set = False
 
@@ -124,38 +127,105 @@ class CollateCxxProfilesIndexMethod:
     @classmethod
     def add_options( cls, add_option ):
         add_option(
-            '--cxx-profiles-report',
-            dest='cxx_profiles_report',
-            nargs='?',
-            const=True,
-            default=False,
-            help='Capture Profiles diagnostics and emit HTML + JSON under '
-                 '<artefacts-root>/cxx-profiles/ (default _artefacts/cxx-profiles/; '
-                 'requires --cxx-profiles or --cxx-profiles-enforce=; optional '
-                 'directory path after =)',
+                "--cxx-profiles-report",
+                dest="cxx_profiles_report",
+                nargs="?",
+                const=True,
+                default=False,
+                metavar="DIR",
+                topics=( "cxx-profiles", "reports" ),
+                topic_order=30,
+                help_spec={
+                        "requires": (
+                                "--cxx-profiles",
+                                "--cxx-profiles-enforce",
+                        ),
+                        "prose": (
+                                "Capture Profiles diagnostics and emit HTML + "
+                                "JSON under <artefacts-root>/cxx-profiles/ "
+                                "(default _artefacts/cxx-profiles/). Optional "
+                                "directory path after =."
+                        ),
+                        "related": (
+                                {
+                                        "flag": "--cxx-error-limit",
+                                        "blurb": (
+                                                "Diagnostic cap; Profiles "
+                                                "inventory often implies "
+                                                "unlimited."
+                                        ),
+                                },
+                                {
+                                        "flag": "--reports-link-style",
+                                        "blurb": (
+                                                "Session-wide HTML source "
+                                                "link policy."
+                                        ),
+                                },
+                        ),
+                },
         )
         add_option(
-            '--cxx-profiles-report-root',
-            dest='cxx_profiles_report_root',
-            default=None,
-            help='Rebase project-owned source paths in Profiles reports '
-                 '(default: sconstruct directory)',
+                "--cxx-profiles-report-root",
+                dest="cxx_profiles_report_root",
+                default=None,
+                metavar="DIR",
+                topics=( "cxx-profiles", "reports" ),
+                topic_order=40,
+                help_spec={
+                        "prose": (
+                                "Rebase project-owned source paths in Profiles "
+                                "reports (default: sconstruct directory)."
+                        ),
+                },
         )
         add_option(
-            '--cxx-profiles-report-link-style',
-            dest='cxx_profiles_report_link_style',
-            default=None,
-            choices=list( REPORT_LINK_STYLES ),
-            help='Profiles-only source link override (overrides --reports-link-style for '
-                 'Profiles HTML; default: --reports-link-style or local)',
+                "--cxx-profiles-report-link-style",
+                dest="cxx_profiles_report_link_style",
+                default=None,
+                choices=list( REPORT_LINK_STYLES ),
+                topics=( "cxx-profiles", "reports" ),
+                topic_order=50,
+                help_spec={
+                        "overview": (
+                                "Profiles-only source link override "
+                                "(overrides --reports-link-style for Profiles "
+                                "HTML; default: --reports-link-style or "
+                                "local)."
+                        ),
+                        "choice_help": REPORT_LINK_STYLE_CHOICE_HELP,
+                },
         )
         add_option(
-            '--cxx-profiles-report-context',
-            dest='cxx_profiles_report_context',
-            default='full',
-            choices=[ 'full', 'rules-only', 'off' ],
-            help='Overview context in Profiles JSON/HTML: full (default), rules-only '
-                 '(matrix and concentration without tier metrics), or off',
+                "--cxx-profiles-report-context",
+                dest="cxx_profiles_report_context",
+                default="full",
+                choices=[ "full", "rules-only", "off" ],
+                topics=( "cxx-profiles", "reports" ),
+                topic_order=60,
+                help_spec={
+                        "overview": (
+                                "Overview context in Profiles JSON/HTML."
+                        ),
+                        "choice_help": (
+                                (
+                                        "full",
+                                        "default",
+                                        "Full overview including tier metrics.",
+                                ),
+                                (
+                                        "rules-only",
+                                        None,
+                                        "Matrix and concentration without "
+                                        "tier metrics.",
+                                ),
+                                (
+                                        "off",
+                                        None,
+                                        "No overview context.",
+                                ),
+                        ),
+                },
         )
 
     @classmethod

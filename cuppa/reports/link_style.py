@@ -20,6 +20,32 @@ from cuppa.log import logger
 
 REPORT_LINK_STYLES = ( 'local', 'gitlab', 'github', 'remote' )
 
+# Structured help rows: (name, mark_or_None, blurb). Shared by session and
+# Profiles-specific link-style flags.
+REPORT_LINK_STYLE_CHOICE_HELP = (
+        (
+                "local",
+                "default",
+                "Local source paths or pages (usual on the build machine).",
+        ),
+        (
+                "gitlab",
+                None,
+                "GitLab blob URLs for project sources hosted in GitLab.",
+        ),
+        (
+                "github",
+                None,
+                "GitHub blob URLs for project sources hosted in GitHub.",
+        ),
+        (
+                "remote",
+                None,
+                "Provider chosen from each source repository's host "
+                "(mixed project / dependency trees).",
+        ),
+)
+
 HOSTING_PROVIDERS = ( 'github', 'gitlab', 'bitbucket', 'gitea', 'azure_devops', 'unknown' )
 
 DEFAULT_GITHUB_HOSTS = ( 'github.com', )

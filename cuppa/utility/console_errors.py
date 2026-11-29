@@ -68,13 +68,14 @@ def raise_options_error(
         lines.append( as_subdued( stub ) )
         first = elbow if last else tee
         carried = gap if last else pipe
-        wrap_width = max( storage.WIDEST_PROSE - len( first ), storage.NARROWEST_PROSE )
-        branch = first
-        for piece in storage.wrapped( reason, wrap_width ):
-            lines.append(
-                    as_subdued( branch ) + storage.highlight_values( piece, colour )
-            )
-            branch = carried
+        storage.append_tree_prose(
+                lines,
+                reason,
+                first,
+                carried,
+                lambda piece, colour=colour: storage.highlight_values( piece, colour ),
+                width=storage.WIDEST_PROSE,
+        )
     lines.append( "" )
     write_report_lines( lines, out=out )
     raise SCons.Errors.StopError( short_message )

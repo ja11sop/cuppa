@@ -48,15 +48,35 @@ class ToolchainIdentity( object ):
     @classmethod
     def add_options( cls, add_option ):
         add_option(
-            '--toolchain-identity',
-            dest='toolchain_identity',
-            choices=list( IDENTITY_CHOICES ),
-            nargs=1,
-            action='store',
-            help="How toolchain tokens are encoded in _build paths and package stems: "
-                 "'full' (gcc153) or 'major' (gcc15). Does not change --list-toolchains "
-                 "reported compiler versions. New installs persist major in ~/.cuppaconfig; "
-                 "existing global files without the key are grandfathered to full.",
+                "--toolchain-identity",
+                dest="toolchain_identity",
+                choices=list( IDENTITY_CHOICES ),
+                nargs=1,
+                action="store",
+                topics=( "toolchains", ),
+                topic_order=60,
+                help_spec={
+                        "overview": (
+                                "How toolchain tokens are encoded in _build "
+                                "paths and package stems. Does not change "
+                                "--list-toolchains reported compiler versions. "
+                                "New installs persist major in "
+                                "~/.cuppaconfig; existing global files without "
+                                "the key are grandfathered to full."
+                        ),
+                        "choice_help": (
+                                (
+                                        "full",
+                                        None,
+                                        "Encode as gcc153-style tokens.",
+                                ),
+                                (
+                                        "major",
+                                        None,
+                                        "Encode as gcc15-style tokens.",
+                                ),
+                        ),
+                },
         )
 
     @classmethod
@@ -71,37 +91,86 @@ class PackageConsumeIdentity( object ):
     @classmethod
     def add_options( cls, add_option ):
         add_option(
-            '--package-gitlab-os-override',
-            dest=PACKAGE_OS_OVERRIDE_KEY,
-            type='string',
-            nargs=1,
-            action='store',
-            help="Force the OS segment used when looking up GitLab package archives "
-                 "(for example debian while the host is ubuntu). Does not change "
-                 "published stems. Per-dependency "
-                 "--package-gitlab-os-override-<name>= takes precedence.",
+                "--package-gitlab-os-override",
+                dest=PACKAGE_OS_OVERRIDE_KEY,
+                type="string",
+                nargs=1,
+                action="store",
+                metavar="OS_ID",
+                topics=( "packages", ),
+                topic_order=100,
+                help_spec={
+                        "prose": (
+                                "Force the OS segment used when looking up "
+                                "GitLab package archives (for example debian "
+                                "while the host is ubuntu). Does not change "
+                                "published stems. Per-dependency "
+                                "--package-gitlab-os-override-<name>= takes "
+                                "precedence."
+                        ),
+                },
         )
         add_option(
-            '--package-gitlab-identity-fallback',
-            dest=PACKAGE_IDENTITY_FALLBACK_KEY,
-            choices=list( PACKAGE_IDENTITY_FALLBACK_CHOICES ),
-            nargs=1,
-            action='store',
-            help="When a GitLab archive 404s, try the other toolchain identity "
-                 "(full vs major) with the same OS shape, then the other OS encoding "
-                 "(include vs omit). Default on. Dual-try is consume-only; "
-                 "a successful fallback is an ABI bet the project owns.",
+                "--package-gitlab-identity-fallback",
+                dest=PACKAGE_IDENTITY_FALLBACK_KEY,
+                choices=list( PACKAGE_IDENTITY_FALLBACK_CHOICES ),
+                nargs=1,
+                action="store",
+                topics=( "packages", ),
+                topic_order=110,
+                help_spec={
+                        "overview": (
+                                "When a GitLab archive 404s, try the other "
+                                "toolchain identity (full vs major) with the "
+                                "same OS shape, then the other OS encoding "
+                                "(include vs omit). Dual-try is consume-only; "
+                                "a successful fallback is an ABI bet the "
+                                "project owns."
+                        ),
+                        "choice_help": (
+                                (
+                                        "on",
+                                        "default",
+                                        "Retry the other identity / OS shape "
+                                        "on 404.",
+                                ),
+                                (
+                                        "off",
+                                        None,
+                                        "Do not dual-try on 404.",
+                                ),
+                        ),
+                },
         )
         add_option(
-            '--package-gitlab-os-identity',
-            dest=PACKAGE_OS_IDENTITY_KEY,
-            choices=list( PACKAGE_OS_IDENTITY_CHOICES ),
-            nargs=1,
-            action='store',
-            help="Whether GitLab package archive stems include the OS id "
-                 "({package}_{os}_{tool}) or omit it ({package}_{tool}). "
-                 "Default include. Omit is a publish-time ABI bet; consume "
-                 "uses the same flag for the preferred lookup stem.",
+                "--package-gitlab-os-identity",
+                dest=PACKAGE_OS_IDENTITY_KEY,
+                choices=list( PACKAGE_OS_IDENTITY_CHOICES ),
+                nargs=1,
+                action="store",
+                topics=( "packages", ),
+                topic_order=120,
+                help_spec={
+                        "overview": (
+                                "Whether GitLab package archive stems include "
+                                "the OS id ({package}_{os}_{tool}) or omit it "
+                                "({package}_{tool}). Omit is a publish-time "
+                                "ABI bet; consume uses the same flag for the "
+                                "preferred lookup stem."
+                        ),
+                        "choice_help": (
+                                (
+                                        "include",
+                                        "default",
+                                        "Stem includes the OS id.",
+                                ),
+                                (
+                                        "omit",
+                                        None,
+                                        "Stem is {package}_{tool} only.",
+                                ),
+                        ),
+                },
         )
 
     @classmethod

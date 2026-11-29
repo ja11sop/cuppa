@@ -596,108 +596,487 @@ def _enrich_path( path, described ):
     return dependency_identity.enrich_described( path, dict( described ) )
 
 
+# Reclaim modes are mutually exclusive (same groups as
+# ``dependency_removal.conflicting_dependency_modes``).
+_REFUSED_WITH_REMOVE = (
+        "--purge-dependencies",
+        "--purge-all-dependencies",
+        "--wipe-dependencies",
+        "--force-wipe-all-dependencies",
+        "--force-wipe-dependencies",
+        "--force-wipe-unreferenced-dependencies",
+)
+_REFUSED_WITH_PURGE = (
+        "--remove-dependencies",
+        "--remove-all-dependencies",
+        "--wipe-dependencies",
+        "--force-wipe-all-dependencies",
+        "--force-wipe-dependencies",
+        "--force-wipe-unreferenced-dependencies",
+)
+_REFUSED_WITH_WIPE = (
+        "--remove-dependencies",
+        "--remove-all-dependencies",
+        "--purge-dependencies",
+        "--purge-all-dependencies",
+        "--force-wipe-dependencies",
+        "--force-wipe-unreferenced-dependencies",
+)
+_REFUSED_WITH_FORCE_WIPE = (
+        "--remove-dependencies",
+        "--remove-all-dependencies",
+        "--purge-dependencies",
+        "--purge-all-dependencies",
+        "--wipe-dependencies",
+        "--force-wipe-all-dependencies",
+        "--force-wipe-unreferenced-dependencies",
+)
+_REFUSED_WITH_FORCE_WIPE_UNREF = (
+        "--remove-dependencies",
+        "--remove-all-dependencies",
+        "--purge-dependencies",
+        "--purge-all-dependencies",
+        "--wipe-dependencies",
+        "--force-wipe-all-dependencies",
+        "--force-wipe-dependencies",
+)
+
+
 def add_dependency_action_options( add_option ):
     add_option(
-        '--list-dependencies', dest='list_dependencies', action='store_true',
-        help="List dependency trees under the dependencies root and exit",
+            "--list-dependencies",
+            dest="list_dependencies",
+            action="store_true",
+            topics=( "dependencies", ),
+            topic_order=10,
+            help_spec={
+                    "prose": (
+                            "List dependency trees under the dependencies "
+                            "root and exit."
+                    ),
+                    "related": (
+                            {
+                                    "flag": "--list-format",
+                                    "choices": ( "text", "verbose", "json" ),
+                                    "blurb": "Output format for this listing.",
+                            },
+                            {
+                                    "flag": "--list-scope",
+                                    "choices": (
+                                            "all",
+                                            "resolve",
+                                            "referenced",
+                                            "unreferenced",
+                                            "compact",
+                                    ),
+                                    "blurb": (
+                                            "Section filtering for dependency "
+                                            "and download listings."
+                                    ),
+                            },
+                            {
+                                    "flag": "--list-location",
+                                    "blurb": (
+                                            "Working-copy LOCATION overlay for "
+                                            "this listing."
+                                    ),
+                            },
+                            {
+                                    "flag": "--exact-sizes",
+                                    "blurb": (
+                                            "Force a full remeasure of every "
+                                            "dependency tree size."
+                                    ),
+                            },
+                    ),
+                    "examples": ( "--list-dependencies", ),
+            },
     )
     add_option(
-        '--list-downloads', dest='list_downloads', action='store_true',
-        help="List cached archives under the downloads root (and the trees they feed) and exit",
+            "--list-downloads",
+            dest="list_downloads",
+            action="store_true",
+            topics=( "dependencies", ),
+            topic_order=20,
+            help_spec={
+                    "prose": (
+                            "List cached archives under the downloads root "
+                            "(and the trees they feed) and exit."
+                    ),
+                    "related": (
+                            {
+                                    "flag": "--list-format",
+                                    "choices": ( "text", "verbose", "json" ),
+                                    "blurb": "Output format for this listing.",
+                            },
+                            {
+                                    "flag": "--list-scope",
+                                    "choices": (
+                                            "all",
+                                            "resolve",
+                                            "referenced",
+                                            "unreferenced",
+                                            "compact",
+                                    ),
+                                    "blurb": (
+                                            "Section filtering for dependency "
+                                            "and download listings."
+                                    ),
+                            },
+                    ),
+                    "examples": ( "--list-downloads", ),
+            },
     )
     add_option(
-        '--refresh-downloads', dest='refresh_downloads', nargs='?',
-        action='store', type='string', const='', default=None, metavar='NAMES',
-        help="Re-fetch GitLab package archives (and re-extract) for this configure so "
-             "same-version registry overwrites are not sticky. Bare flag = all project-used "
-             "GitLab package dependencies; NAMES = comma-separated Cuppa dependency names "
-             "(or registry package names). Refuses --offline. Skips deps using --develop / "
-             "a local stage. Does not delete under -n / --no-exec. Complements "
-             "--purge-dependencies / --wipe-dependencies; does not replace them",
+            "--list-scope",
+            dest="list_scope",
+            choices=(
+                    "all",
+                    "resolve",
+                    "referenced",
+                    "unreferenced",
+                    "compact",
+            ),
+            nargs=1,
+            action="store",
+            topics=( "dependencies", ),
+            topic_order=30,
+            help_spec={
+                    "overview": (
+                            "Which part --list-dependencies and "
+                            "--list-downloads show. Orthogonal to "
+                            "--list-format and --list-location. Ignored by "
+                            "--list-builds and --list-develop."
+                    ),
+                    "choice_help": (
+                            (
+                                    "all",
+                                    "default",
+                                    "Referenced then unreferenced storage.",
+                            ),
+                            (
+                                    "resolve",
+                                    None,
+                                    "Referenced then unreferenced; unused "
+                                    "siblings stay under referenced "
+                                    "identities.",
+                            ),
+                            (
+                                    "referenced",
+                                    None,
+                                    "Resolved identities, including unused "
+                                    "sibling leaves.",
+                            ),
+                            (
+                                    "unreferenced",
+                                    None,
+                                    "Orphaned storage not selected by the "
+                                    "current resolve.",
+                            ),
+                            (
+                                    "compact",
+                                    None,
+                                    "Referenced identities narrowed to "
+                                    "leaves selected by the current resolve.",
+                            ),
+                    ),
+                    "related": (
+                            {
+                                    "flag": "--list-format",
+                                    "choices": ( "text", "verbose", "json" ),
+                                    "blurb": (
+                                            "Presentation format (independent "
+                                            "of scope)."
+                                    ),
+                            },
+                            {
+                                    "flag": "--list-location",
+                                    "blurb": (
+                                            "Working-copy LOCATION overlay for "
+                                            "--list-dependencies."
+                                    ),
+                            },
+                    ),
+            },
     )
     add_option(
-        '--list-scope', dest='list_scope',
-        choices=( 'all', 'resolve', 'referenced', 'unreferenced', 'compact' ),
-        nargs=1, action='store',
-        help="Which part --list-dependencies and --list-downloads show: all (default: "
-             "used then unused); resolve (referenced then unreferenced, unused siblings "
-             "stay under referenced identities); referenced / unreferenced (resolve-"
-             "identity sections only); compact (used-only: resolve-bound leaves). "
-             "Orthogonal to --list-format and --list-location. "
-             "Ignored by --list-builds and --list-develop",
+            "--list-location",
+            dest="list_location",
+            choices=dependency_identity.LIST_LOCATION_CHOICES,
+            nargs=1,
+            action="store",
+            default="storage",
+            topics=( "dependencies", ),
+            topic_order=40,
+            help_spec={
+                    "overview": (
+                            "Working-copy overlay for --list-dependencies. "
+                            "Compact text puts the mark and path on the "
+                            "identity DEPENDENCY label; verbose keeps a "
+                            "LOCATION column. Orthogonal to --list-format "
+                            "and --list-scope. Ignored by --list-downloads "
+                            "and other list reports."
+                    ),
+                    "choice_help": (
+                            (
+                                    "storage",
+                                    "default",
+                                    "Registry / URL / extract LOCATION when "
+                                    "verbose.",
+                            ),
+                            (
+                                    "publishers",
+                                    None,
+                                    "[pub] forest path under "
+                                    "--publisher-root.",
+                            ),
+                            (
+                                    "develop",
+                                    None,
+                                    "[dev] configured develop= path.",
+                            ),
+                            (
+                                    "active",
+                                    None,
+                                    "Develop when --develop is on, else "
+                                    "publishers, else storage.",
+                            ),
+                    ),
+            },
     )
     add_option(
-        '--list-location', dest='list_location',
-        choices=dependency_identity.LIST_LOCATION_CHOICES,
-        nargs=1, action='store', default='storage',
-        help="Working-copy overlay for --list-dependencies: storage (default: registry / "
-             "URL / extract LOCATION when verbose), publishers ([pub] forest path under "
-             "--publisher-root), develop ([dev] configured develop= path), or active "
-             "(develop when --develop is on, else publishers, else storage). Compact "
-             "text puts the mark and path on the identity DEPENDENCY label; verbose "
-             "keeps a LOCATION column. Orthogonal to --list-format and --list-scope. "
-             "Ignored by --list-downloads and other list reports",
+            "--list-dependencies-scope",
+            dest="list_dependencies_scope",
+            choices=(
+                    "all",
+                    "resolve",
+                    "referenced",
+                    "unreferenced",
+                    "compact",
+            ),
+            nargs=1,
+            action="store",
+            topics=( "dependencies", ),
+            topic_order=45,
+            help_spec={
+                    # Alias prose folds this spelling under --list-scope.
+                    "prose": "Deprecated alias for --list-scope.",
+            },
     )
     add_option(
-        '--list-dependencies-scope', dest='list_dependencies_scope',
-        choices=( 'all', 'resolve', 'referenced', 'unreferenced', 'compact' ),
-        nargs=1, action='store',
-        help="Deprecated alias of --list-scope (kept for ~/.cuppaconfig compatibility)",
+            "--exact-sizes",
+            dest="exact_sizes",
+            action="store_true",
+            topics=( "dependencies", ),
+            topic_order=50,
+            help_spec={
+                    "prose": (
+                            "Force a full remeasure of every dependency tree "
+                            "size (updates the inventory). Without this flag, "
+                            "--list-dependencies still upgrades missing or "
+                            "estimated sizes to exact on first encounter."
+                    ),
+            },
     )
     add_option(
-        '--exact-sizes', dest='exact_sizes', action='store_true',
-        help="Force a full remeasure of every dependency tree size (updates the inventory). "
-             "Without this flag, --list-dependencies still upgrades missing or estimated "
-             "sizes to exact on first encounter",
+            "--refresh-downloads",
+            dest="refresh_downloads",
+            nargs="?",
+            action="store",
+            type="string",
+            const="",
+            default=None,
+            metavar="NAMES",
+            topics=( "dependencies", ),
+            topic_order=60,
+            help_spec={
+                    "prose": (
+                            "Re-fetch GitLab package archives (and re-extract) "
+                            "for this configure so same-version registry "
+                            "overwrites are not sticky. Bare flag = all "
+                            "project-used GitLab package dependencies; NAMES = "
+                            "comma-separated Cuppa dependency names (or "
+                            "registry package names). Skips deps using "
+                            "--develop / a local stage. Does not delete under "
+                            "-n/--no-exec. Complements "
+                            "--purge-dependencies / --wipe-dependencies; does "
+                            "not replace them."
+                    ),
+                    "refused_with": ( "--offline", ),
+                    "examples": (
+                            "--refresh-downloads",
+                            "--refresh-downloads=protobuf,abseil_cpp",
+                    ),
+            },
     )
     add_option(
-        '--remove-dependencies', dest='remove_dependencies', type='string', nargs=1,
-        action='store',
-        help="Remove named dependencies for the current selection (comma-separated), then exit",
+            "--remove-dependencies",
+            dest="remove_dependencies",
+            type="string",
+            nargs=1,
+            action="store",
+            metavar="DEPENDENCY_LIST",
+            topics=( "dependencies", ),
+            topic_order=200,
+            help_spec={
+                    "prose": (
+                            "Remove named project-used dependencies for the "
+                            "current selection (comma-separated names or "
+                            "dependency tokens), then exit. Matching downloads "
+                            "and deliberately retained extracts stay."
+                    ),
+                    "refused_with": _REFUSED_WITH_REMOVE,
+                    "related": (
+                            {
+                                    "flag": "--deep-clean",
+                                    "blurb": (
+                                            "Cold rebuild of the current "
+                                            "selection without wiping "
+                                            "dependency extracts."
+                                    ),
+                            },
+                            {
+                                    "flag": "--purge-dependencies",
+                                    "blurb": (
+                                            "Same as remove plus matching "
+                                            "downloads."
+                                    ),
+                            },
+                            {
+                                    "flag": "--wipe-dependencies",
+                                    "blurb": (
+                                            "Also delete retained extracts so "
+                                            "the next build re-fetches."
+                                    ),
+                            },
+                    ),
+                    "examples": ( "--remove-dependencies=boost,fmt", ),
+            },
     )
     add_option(
-        '--remove-all-dependencies', dest='remove_all_dependencies', action='store_true',
-        help="Remove every default dependency for the current selection, then exit",
+            "--remove-all-dependencies",
+            dest="remove_all_dependencies",
+            action="store_true",
+            topics=( "dependencies", ),
+            topic_order=210,
+            help_spec={
+                    "prose": (
+                            "Remove every project-used dependency for the "
+                            "current selection, then exit."
+                    ),
+                    "refused_with": _REFUSED_WITH_REMOVE,
+            },
     )
     add_option(
-        '--purge-dependencies', dest='purge_dependencies', type='string', nargs=1,
-        action='store',
-        help="Remove named dependencies and their matching downloads for the current "
-             "selection (comma-separated), then exit",
+            "--purge-dependencies",
+            dest="purge_dependencies",
+            type="string",
+            nargs=1,
+            action="store",
+            metavar="DEPENDENCY_LIST",
+            topics=( "dependencies", ),
+            topic_order=220,
+            help_spec={
+                    "prose": (
+                            "Remove named project-used dependencies and their "
+                            "matching downloads for the current selection, "
+                            "then exit. Source/archive extracts that "
+                            "storage_clean preserves stay."
+                    ),
+                    "refused_with": _REFUSED_WITH_PURGE,
+                    "examples": ( "--purge-dependencies=fmt", ),
+            },
     )
     add_option(
-        '--purge-all-dependencies', dest='purge_all_dependencies', action='store_true',
-        help="Remove every project-used dependency and matching downloads for the current "
-             "selection, then exit",
+            "--purge-all-dependencies",
+            dest="purge_all_dependencies",
+            action="store_true",
+            topics=( "dependencies", ),
+            topic_order=230,
+            help_spec={
+                    "prose": (
+                            "Remove every project-used dependency and matching "
+                            "downloads for the current selection, then exit."
+                    ),
+                    "refused_with": _REFUSED_WITH_PURGE,
+            },
     )
     add_option(
-        '--wipe-dependencies', dest='wipe_dependencies', type='string', nargs=1,
-        action='store',
-        help="Clear-down named project-used dependency extracts and matching downloads for "
-             "the current selection (comma-separated), then exit. Unlike purge, archive "
-             "extracts are deleted too so the next build re-fetches. For specific versions "
-             "or branches from the list tree, use --force-wipe-dependencies=name/qualifier",
+            "--wipe-dependencies",
+            dest="wipe_dependencies",
+            type="string",
+            nargs=1,
+            action="store",
+            metavar="DEPENDENCY_LIST",
+            topics=( "dependencies", ),
+            topic_order=240,
+            help_spec={
+                    "prose": (
+                            "Clear-down named project-used dependency extracts "
+                            "and matching downloads for the current selection, "
+                            "then exit. Unlike purge, archive extracts are "
+                            "deleted too so the next build re-fetches. For "
+                            "specific versions or branches from the list tree, "
+                            "use --force-wipe-dependencies."
+                    ),
+                    "refused_with": _REFUSED_WITH_WIPE,
+                    "examples": ( "--wipe-dependencies=boost", ),
+            },
     )
     add_option(
-        '--force-wipe-dependencies', dest='force_wipe_dependencies', type='string', nargs=1,
-        action='store',
-        help="Power tool: clear-down list-tree leaves by [selector]name/qualifier "
-             "(e.g. [source]boost/1.8*, [toolchain]clang/profiles_*, "
-             "[toolchain]clang24_profiles_2026_08_07_27, fmt/@11.1.1) and matching "
-             "downloads, regardless of referenced/unreferenced/in use, then exit",
+            "--force-wipe-all-dependencies",
+            dest="force_wipe_all_dependencies",
+            action="store_true",
+            topics=( "dependencies", ),
+            topic_order=250,
+            help_spec={
+                    "prose": (
+                            "Power tool: clear-down every project-used "
+                            "dependency extract and matching downloads for "
+                            "the current selection, then exit (not "
+                            "unreferenced leftovers)."
+                    ),
+                    "refused_with": _REFUSED_WITH_WIPE,
+            },
     )
     add_option(
-        '--force-wipe-all-dependencies', dest='force_wipe_all_dependencies',
-        action='store_true',
-        help="Power tool: clear-down every project-used dependency extract and matching "
-             "downloads for the current selection, then exit (not unreferenced leftovers)",
+            "--force-wipe-dependencies",
+            dest="force_wipe_dependencies",
+            type="string",
+            nargs=1,
+            action="store",
+            metavar="TOKEN_LIST",
+            topics=( "dependencies", ),
+            topic_order=260,
+            help_spec={
+                    "prose": (
+                            "Power tool: clear-down list-tree leaves by "
+                            "[selector]name/qualifier (for example "
+                            "[source]boost/1.8*, fmt/@11.1.1, or widget/@) "
+                            "and matching downloads, regardless of "
+                            "referenced/unreferenced/in use, then exit."
+                    ),
+                    "refused_with": _REFUSED_WITH_FORCE_WIPE,
+                    "examples": (
+                            "--force-wipe-dependencies=[source]boost/1.8*",
+                            "--force-wipe-dependencies=fmt/@11.1.1",
+                    ),
+            },
     )
     add_option(
-        '--force-wipe-unreferenced-dependencies',
-        dest='force_wipe_unreferenced_dependencies',
-        action='store_true',
-        help="Power tool: clear-down every dependency tree and matching download this "
-             "resolve marks as unreferenced (orphans), then exit",
+            "--force-wipe-unreferenced-dependencies",
+            dest="force_wipe_unreferenced_dependencies",
+            action="store_true",
+            topics=( "dependencies", ),
+            topic_order=270,
+            help_spec={
+                    "prose": (
+                            "Power tool: clear-down every dependency tree and "
+                            "matching download this resolve marks as "
+                            "unreferenced (orphans), then exit."
+                    ),
+                    "refused_with": _REFUSED_WITH_FORCE_WIPE_UNREF,
+            },
     )
 
 

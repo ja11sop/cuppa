@@ -230,18 +230,39 @@ class ModulesMethod:
     @classmethod
     def add_options( cls, add_option ):
         add_option(
-            '--cxx-modules',
-            dest='cxx_modules',
-            action='store_true',
-            help='Enable C++20 named modules, header units, and import std '
-                 'when the toolchain supports them '
-                 '(GCC 14+ / LLVM Clang 16+ / MSVC toolset 14.2+)',
+                "--cxx-modules",
+                dest="cxx_modules",
+                action="store_true",
+                topics=( "cxx-modules", ),
+                topic_order=10,
+                help_spec={
+                        "prose": (
+                                "Enable C++20 named modules, header units, and "
+                                "import std when the toolchain supports them "
+                                "(GCC 14+ / LLVM Clang 16+ / MSVC toolset "
+                                "14.2+). Raises the dialect floor to c++20 when "
+                                "needed."
+                        ),
+                        "related": (
+                                {
+                                        "flag": "--stdcpp",
+                                        "blurb": (
+                                                "Dialect override; modules "
+                                                "floor to c++20+."
+                                        ),
+                                },
+                        ),
+                },
         )
         add_option(
-            '--modules',
-            dest='modules_legacy',
-            action='store_true',
-            help='(deprecated) same as --cxx-modules; removed in cuppa 2.0',
+                "--modules",
+                dest="modules_legacy",
+                action="store_true",
+                topics=( "cxx-modules", ),
+                topic_order=20,
+                help_spec={
+                        "prose": "Deprecated alias for --cxx-modules.",
+                },
         )
 
     @classmethod

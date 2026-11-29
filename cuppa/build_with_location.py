@@ -73,30 +73,134 @@ class base(object):
 
     @classmethod
     def add_options( cls, add_option ):
+        # Auto-topic: dependency name (e.g. quince, baa). Bundled modules land
+        # under ``plugins``; tip-constructed ones under ``project`` when the
+        # caller uses ``add_tip_dependency_option``.
+        topics = ( cls._name, )
+        kind = "location"
+        add_option(
+                '--' + cls.location_option(),
+                dest=cls.location_option(),
+                type='string',
+                nargs=1,
+                action='store',
+                topics=topics,
+                topic_order=10,
+                dependency_kind=kind,
+                metavar="LOCATION",
+                help=cls._name + ' location to build against',
+        )
 
-        add_option( '--' + cls.location_option(), dest=cls.location_option(), type='string', nargs=1, action='store',
-                    help = cls._name + ' location to build against' )
+        add_option(
+                '--' + cls.develop_option(),
+                dest=cls.develop_option(),
+                type='string',
+                nargs=1,
+                action='store',
+                topics=topics,
+                topic_order=20,
+                dependency_kind=kind,
+                metavar="DEVELOP_PATH",
+                help=cls._name + ' location to build against when in develop mode',
+        )
 
-        add_option( '--' + cls.develop_option(), dest=cls.develop_option(), type='string', nargs=1, action='store',
-                    help = cls._name + ' location to build against when in develop mode' )
+        add_option(
+                '--' + cls.branch_path_option(),
+                dest=cls.branch_path_option(),
+                type='string',
+                nargs=1,
+                action='store',
+                topics=topics,
+                topic_order=30,
+                dependency_kind=kind,
+                metavar="BRANCH_PATH",
+                help=(
+                        cls._name
+                        + ' branch_path to build against if using path-based '
+                        'branching (as in Subversion). Providing a '
+                        'branch_path is optional'
+                ),
+        )
 
-        add_option( '--' + cls.branch_path_option(), dest=cls.branch_path_option(), type='string', nargs=1, action='store',
-                    help = cls._name + ' branch_path to build against if using path-based branching (as in Subversion). Providing a branch_path is optional' )
+        add_option(
+                '--' + cls.include_option(),
+                dest=cls.include_option(),
+                type='string',
+                nargs=1,
+                action='store',
+                topics=topics,
+                topic_order=40,
+                dependency_kind=kind,
+                metavar="INCLUDE_SUBDIR",
+                help=(
+                        cls._name
+                        + ' include sub-directory to be added to the include '
+                        'path. Optional'
+                ),
+        )
 
-        add_option( '--' + cls.include_option(), dest=cls.include_option(), type='string', nargs=1, action='store',
-                    help = cls._name + ' include sub-directory to be added to the include path. Optional' )
+        add_option(
+                '--' + cls.sys_include_option(),
+                dest=cls.sys_include_option(),
+                type='string',
+                nargs=1,
+                action='store',
+                topics=topics,
+                topic_order=50,
+                dependency_kind=kind,
+                metavar="SYS_INCLUDE_SUBDIR",
+                help=(
+                        cls._name
+                        + ' include sub-directory to be added to the system '
+                        'include path. Optional'
+                ),
+        )
 
-        add_option( '--' + cls.sys_include_option(), dest=cls.sys_include_option(), type='string', nargs=1, action='store',
-                    help = cls._name + ' include sub-directory to be added to the system include path. Optional' )
+        add_option(
+                '--' + cls.extra_sub_path_option(),
+                dest=cls.extra_sub_path_option(),
+                type='string',
+                nargs=1,
+                action='store',
+                topics=topics,
+                topic_order=60,
+                dependency_kind=kind,
+                metavar="EXTRA_SUB_PATH",
+                help=(
+                        cls._name
+                        + ' extra (relative) sub path to locate the '
+                        'dependency. Optional'
+                ),
+        )
 
-        add_option( '--' + cls.extra_sub_path_option(), dest=cls.extra_sub_path_option(), type='string', nargs=1, action='store',
-                    help = cls._name + ' extra (relative) sub path to locate the dependency. Optional' )
+        add_option(
+                '--' + cls.source_path_option(),
+                dest=cls.source_path_option(),
+                type='string',
+                nargs=1,
+                action='store',
+                topics=topics,
+                topic_order=70,
+                dependency_kind=kind,
+                metavar="SOURCE_PATH",
+                help=cls._name + ' path to source files. Optional',
+        )
 
-        add_option( '--' + cls.source_path_option(), dest=cls.source_path_option(), type='string', nargs=1, action='store',
-                    help = cls._name + ' path to source files. Optional' )
-
-        add_option( '--' + cls.linktype_option(), dest=cls.linktype_option(), type='string', nargs=1, action='store',
-                    help = cls._name + ' linktype: static (default) or shared. Optional' )
+        add_option(
+                '--' + cls.linktype_option(),
+                dest=cls.linktype_option(),
+                type='string',
+                nargs=1,
+                action='store',
+                topics=topics,
+                topic_order=80,
+                dependency_kind=kind,
+                metavar="LINKTYPE",
+                help=(
+                        cls._name
+                        + ' linktype: static (default) or shared. Optional'
+                ),
+        )
 
 
     @classmethod

@@ -17,67 +17,227 @@ import cuppa.core.options
 from cuppa.log import logger, reset_logging_format
 
 
+# Spawn-processor consumers refused by --raw-output / --scons-output (and the
+# reverse). Keep both directions in sync with process_output_options().
+_PROCESSOR_REFUSED_BY_BACKEND = (
+        "--minimal-output", "--terse-output", "--native-output",
+)
+_BACKEND_REFUSED_BY_PROCESSOR = ( "--raw-output", "--scons-output" )
+
+
 def add_output_options( add_option ):
-    add_option( '--raw-output', dest='raw_output', action='store_true',
-                            help="Disable Cuppa colour and do not install the spawn processor. "
-                                 "Use --scons-output to skip only the processor and keep colour" )
+    add_option(
+            "--raw-output",
+            dest="raw_output",
+            action="store_true",
+            topics=( "output", ),
+            topic_order=10,
+            help_spec={
+                    "prose": (
+                            "Disable Cuppa colour and do not install the spawn "
+                            "processor. Use --scons-output to skip only the "
+                            "processor and keep colour."
+                    ),
+                    "refused_with": _PROCESSOR_REFUSED_BY_BACKEND,
+            },
+    )
 
-    add_option( '--scons-output', dest='scons_output', action='store_true',
-                            help="Do not install Cuppa's spawn processor, so SCons launches "
-                                 "child processes itself. Cuppa colour on logs and reports stays. "
-                                 "Progress nodes and the cuppa token mask still apply. "
-                                 "Do not combine with --minimal-output or --terse-output" )
+    add_option(
+            "--scons-output",
+            dest="scons_output",
+            action="store_true",
+            topics=( "output", ),
+            topic_order=20,
+            help_spec={
+                    "prose": (
+                            "Do not install Cuppa's spawn processor, so SCons "
+                            "launches child processes itself. Cuppa colour on "
+                            "logs and reports stays. Progress nodes and the "
+                            "cuppa token mask still apply."
+                    ),
+                    "refused_with": _PROCESSOR_REFUSED_BY_BACKEND,
+            },
+    )
 
-    add_option( '--standard-output', dest='standard_output', action='store_true',
-                            help="Perform standard output processing but not colourisation of output" )
+    add_option(
+            "--standard-output",
+            dest="standard_output",
+            action="store_true",
+            topics=( "output", ),
+            topic_order=30,
+            help_spec={
+                    "prose": (
+                            "Perform standard output processing but not "
+                            "colourisation of output."
+                    ),
+            },
+    )
 
-    add_option( '--minimal-output', dest='minimal_output', action='store_true',
-                            help="Show only errors and warnings in the output. Requires Cuppa's "
-                                 "spawn processor; refused with --raw-output or --scons-output. "
-                                 "Ignored with a warning when --native-output is set" )
+    add_option(
+            "--minimal-output",
+            dest="minimal_output",
+            action="store_true",
+            topics=( "output", ),
+            topic_order=40,
+            help_spec={
+                    "prose": (
+                            "Show only errors and warnings in the output. "
+                            "Requires Cuppa's spawn processor. Ignored with a "
+                            "warning when --native-output is set."
+                    ),
+                    "refused_with": _BACKEND_REFUSED_BY_PROCESSOR,
+            },
+    )
 
-    add_option( '--native-output', dest='native_output', action='store_true',
-                            help="Pass toolchain diagnostic lines through with the tool's own "
-                                 "colour. Not a third transcript: works with --normal-output or "
-                                 "--terse-output. Enables toolchain colour flags and skips Cuppa "
-                                 "re-colouring. Refused with --raw-output or --scons-output" )
+    add_option(
+            "--native-output",
+            dest="native_output",
+            action="store_true",
+            topics=( "output", ),
+            topic_order=50,
+            help_spec={
+                    "prose": (
+                            "Pass toolchain diagnostic lines through with the "
+                            "tool's own colour. Not a third transcript: works "
+                            "with --normal-output or --terse-output. Enables "
+                            "toolchain colour flags and skips Cuppa re-colouring."
+                    ),
+                    "refused_with": _BACKEND_REFUSED_BY_PROCESSOR,
+            },
+    )
 
-    add_option( '--normal-output', dest='normal_output', action='store_true',
-                            help="Print the normal transcript. Overrides --terse-output, including "
-                                 "a choice saved in a configuration file. Do not combine the two" )
+    add_option(
+            "--normal-output",
+            dest="normal_output",
+            action="store_true",
+            topics=( "output", ),
+            topic_order=60,
+            help_spec={
+                    "prose": (
+                            "Print the normal transcript. Overrides "
+                            "--terse-output, including a choice saved in a "
+                            "configuration file."
+                    ),
+                    "refused_with": ( "--terse-output", ),
+            },
+    )
 
-    add_option( '--terse-output', dest='terse_output', action='store_true', default=None,
-                            help="On a clean tool run, print one success line and hide the command. "
-                                 "On a warning or failure, print the command and the processed output. "
-                                 "Does not imply --minimal-output. Refused with "
-                                 "--raw-output or --scons-output. [progress] checkpoints stay under -Q. "
-                                 "Do not combine with --normal-output" )
+    add_option(
+            "--terse-output",
+            dest="terse_output",
+            action="store_true",
+            default=None,
+            topics=( "output", ),
+            topic_order=70,
+            help_spec={
+                    "prose": (
+                            "On a clean tool run, print one success line and hide "
+                            "the command. On a warning or failure, print the "
+                            "command and the processed output. Does not imply "
+                            "--minimal-output. [progress] checkpoints stay under -Q."
+                    ),
+                    "refused_with": (
+                            "--raw-output", "--scons-output", "--normal-output",
+                    ),
+            },
+    )
 
-    add_option( '--terse-output-show-actions', dest='terse_output_show_actions', action='store_true',
-                            help="With --terse-output, also print the raw SCons action after each "
-                                 "status line. For refining the action names. Requires --terse-output" )
+    add_option(
+            "--terse-output-show-actions",
+            dest="terse_output_show_actions",
+            action="store_true",
+            topics=( "output", ),
+            topic_order=80,
+            help_spec={
+                    "requires": ( "--terse-output", ),
+                    "prose": (
+                            "Prints the raw SCons action after each status line. "
+                            "Developer aid used for refining the action names."
+                    ),
+            },
+    )
 
-    add_option( '--show-test-cases', dest='show_test_cases', action='store_true',
-                            help="With --terse-output, print a line for every test case, "
-                                 "including those that passed. Requires --terse-output. "
-                                 "Failing cases are shown either way" )
+    add_option(
+            "--show-test-cases",
+            dest="show_test_cases",
+            action="store_true",
+            topics=( "output", ),
+            topic_order=90,
+            help_spec={
+                    "requires": ( "--terse-output", ),
+                    "prose": (
+                            "Print a line for every test case executed within a "
+                            "test binary. Failing cases are printed even without "
+                            "this set."
+                    ),
+            },
+    )
 
-    add_option( '--ignore-duplicates', dest='ignore_duplicates', action='store_true',
-                            help="Do not show repeated errors or warnings" )
+    add_option(
+            "--ignore-duplicates",
+            dest="ignore_duplicates",
+            action="store_true",
+            topics=( "output", ),
+            topic_order=100,
+            help_spec={
+                    "prose": "Do not show repeated errors or warnings.",
+            },
+    )
 
-    add_option( '--show-test-output', dest='show-test-output', action='store_true',
-                            help="When executing tests display all output to stdout and stderr as appropriate" )
+    add_option(
+            "--show-test-output",
+            dest="show-test-output",
+            action="store_true",
+            topics=( "output", ),
+            topic_order=110,
+            help_spec={
+                    "prose": (
+                            "When executing tests display all output to stdout "
+                            "and stderr as appropriate."
+                    ),
+            },
+    )
 
-    add_option( '--suppress-process-output', dest='suppress-process-output', action='store_true',
-                            help="When executing processes suppress all output to stdout and stderr" )
+    add_option(
+            "--suppress-process-output",
+            dest="suppress-process-output",
+            action="store_true",
+            topics=( "output", ),
+            topic_order=120,
+            help_spec={
+                    "prose": (
+                            "When executing processes suppress all output to "
+                            "stdout and stderr."
+                    ),
+            },
+    )
 
-    add_option( '--quiet-heartbeat', dest='quiet_heartbeat', type='string', nargs=1,
-                            default='pulse', metavar='STYLE',
-                            help="Alive animation style for quiet+TTY heartbeat and for "
-                                 "transfer/archive progress: pulse (ECG-style, default), "
-                                 "spinner (classic ASCII), or off. Under -Q/-s, off disables "
-                                 "the status line; without a TTY or when --verbosity= "
-                                 "overrides quiet, heartbeat diversion is off" )
+    add_option(
+            "--quiet-heartbeat",
+            dest="quiet_heartbeat",
+            choices=( "pulse", "spinner", "off" ),
+            nargs=1,
+            action="store",
+            default="pulse",
+            topics=( "output", ),
+            topic_order=130,
+            help_spec={
+                    "overview": (
+                            "Alive animation style for quiet+TTY heartbeat and for "
+                            "transfer/archive progress. Without a TTY or when "
+                            "--verbosity= overrides quiet, heartbeat diversion is off."
+                    ),
+                    "choice_help": (
+                            ( "pulse", "default", "ECG-style pulse." ),
+                            ( "spinner", None, "Classic ASCII spinner." ),
+                            (
+                                    "off",
+                                    None,
+                                    "Under -Q/-s, disables the status line.",
+                            ),
+                    ),
+            },
+    )
 
 
 def skips_spawn_processor( env ):

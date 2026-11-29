@@ -185,28 +185,52 @@ class CxxErrorLimitMethod:
             return
         _options_registered = True
         add_option(
-            '--cxx-error-limit',
-            dest='cxx_error_limit',
-            default=None,
-            help='Set the C++ compiler diagnostic cap (0 = unlimited; Clang -ferror-limit=N, '
-                 'GCC -fmax-errors=N). Overrides Profiles inventory implication and '
-                 '--cxx-disable-error-limit',
+                "--cxx-error-limit",
+                dest="cxx_error_limit",
+                default=None,
+                metavar="N",
+                topics=( "toolchains", "cxx-profiles" ),
+                topic_order=200,
+                help_spec={
+                        "prose": (
+                                "Set the C++ compiler diagnostic cap "
+                                "(0 = unlimited; Clang -ferror-limit=N, "
+                                "GCC -fmax-errors=N). Overrides Profiles "
+                                "inventory implication and "
+                                "--cxx-disable-error-limit."
+                        ),
+                },
         )
         add_option(
-            '--cxx-default-error-limit',
-            dest='cxx_default_error_limit',
-            action='store_true',
-            help='Use the toolchain default diagnostic cap (no cuppa error-limit flag). '
-                 'Overrides unlimited implied by --cxx-profiles-report / '
-                 'CollateCxxProfilesIndex()',
+                "--cxx-default-error-limit",
+                dest="cxx_default_error_limit",
+                action="store_true",
+                topics=( "toolchains", "cxx-profiles" ),
+                topic_order=210,
+                help_spec={
+                        "prose": (
+                                "Use the toolchain default diagnostic cap "
+                                "(no Cuppa error-limit flag). Overrides "
+                                "unlimited implied by --cxx-profiles-report / "
+                                "CollateCxxProfilesIndex()."
+                        ),
+                },
         )
         add_option(
-            '--cxx-disable-error-limit',
-            dest='cxx_disable_error_limit',
-            action='store_true',
-            help='Disable the C++ compiler diagnostic cap so every error is reported '
-                 '(Clang -ferror-limit=0, GCC -fmax-errors=0; shorthand for '
-                 '--cxx-error-limit=0 outside Profiles inventory runs)',
+                "--cxx-disable-error-limit",
+                dest="cxx_disable_error_limit",
+                action="store_true",
+                topics=( "toolchains", "cxx-profiles" ),
+                topic_order=220,
+                help_spec={
+                        "prose": (
+                                "Disable the C++ compiler diagnostic cap so "
+                                "every error is reported (Clang "
+                                "-ferror-limit=0, GCC -fmax-errors=0; "
+                                "shorthand for --cxx-error-limit=0 outside "
+                                "Profiles inventory runs)."
+                        ),
+                },
         )
 
     @classmethod

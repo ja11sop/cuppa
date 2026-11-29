@@ -5,6 +5,11 @@ Cuppa build options select variants, toolchains, sconscripts, and post-build act
 then control how the selected graph is found and executed. This page keeps both sets together so
 you can see which layer owns each decision.
 
+TIP: Terminal topic help:
+`cuppa help build` / `cuppa help scons` (or `--help-topic=build` /
+`--help-topic=scons`). Hub map:
+xref:cli-reference.adoc#cli-help-topic-map[CLI reference — Detailed reference].
+
 == Selecting what Cuppa builds
 
 [cols="3,7"]
@@ -156,8 +161,10 @@ on xref:cli/inspect-and-maintain.adoc#clean-remove-purge-wipe[Inspect and mainta
 | Option | Effect | When to use it
 
 | `-h` / `--help`
-| Print help registered by the loaded project
-| `cuppa -D -h` (or `scons -D -h` once the project has loaded) shows Cuppa, dependency, plugin, and consumer-project options
+| Print SCons' flat help for the loaded project
+| Prefer structured `cuppa help` / `--help-topic=` first (see
+  xref:cli-reference.adoc#discovering-the-available-options[Discovering the available options]).
+  `cuppa -D -h` remains the full dump and ends with a pointer to `cuppa help`
 
 | `-H` / `--help-options`
 | Print SCons' own option list without loading project help

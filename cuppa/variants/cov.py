@@ -1,5 +1,4 @@
-
-#          Copyright Jamie Allsop 2011-2015
+#          Copyright Jamie Allsop 2011-2026
 # Distributed under the Boost Software License, Version 1.0.
 #    (See accompanying file LICENSE_1_0.txt or copy at
 #          http://www.boost.org/LICENSE_1_0.txt)
@@ -19,8 +18,18 @@ class Cov:
     @classmethod
     def add_options( cls, add_option ):
         add_option(
-                '--cov', dest=cls.name(), action='store_true',
-                help='Build an instrumented binary' )
+                "--cov",
+                dest=cls.name(),
+                action="store_true",
+                topics=( "build", ),
+                topic_order=30,
+                help_spec={
+                        "prose": (
+                                "Build the coverage-instrumented variant; does "
+                                "not imply --test."
+                        ),
+                },
+        )
 
 
     @classmethod

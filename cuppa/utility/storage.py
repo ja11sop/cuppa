@@ -245,18 +245,21 @@ def shorten_paths_in_text( text, project_dir=None ):
 # Bracketed placeholders and bare CLI flags in report prose — colour these, leave the
 # surrounding text plain (same convention as ``--list-develop`` / cascade plan notices).
 _HIGHLIGHT = re.compile(
-        r'\[([^\[\]]+)\]|(?<![\w-])(--[a-zA-Z][\w-]*)'
+        r'\[([^\[\]]+)\]'
+        r'|(?<![\w-])(--[a-zA-Z][\w-]*)'
+        r'|(?<![\w-])(-[a-zA-Z])\b'
 )
 WIDEST_PROSE = 110
 NARROWEST_PROSE = 40
 
 
 def highlight_values( text, colour ):
-    """Colour ``[placeholder]`` spans and bare ``--flags`` in otherwise plain report prose.
+    """Colour ``[placeholder]`` spans and bare flags in otherwise plain report prose.
 
-    Bracketed values keep their brackets; flags are coloured without inventing brackets
-    around them. A flag written as ``[--develop]`` is treated as one bracketed value
-    (brackets stay), so authors should prefer the bare form when the token is a flag.
+    Bracketed values keep their brackets; long ``--flags`` and short ``-c``-style
+    flags are coloured without inventing brackets around them. A flag written as
+    ``[--develop]`` is treated as one bracketed value (brackets stay), so authors
+    should prefer the bare form when the token is a flag.
 
     Strip any existing ANSI first. CSI resets end in ``[0m]``, which would otherwise
     match as a placeholder and paint a literal ``0m`` into StopError / SCons lines.
@@ -267,8 +270,39 @@ def highlight_values( text, colour ):
     def replace( match ):
         if match.group( 1 ) is not None:
             return "[" + colour( match.group( 1 ) ) + "]"
-        return colour( match.group( 2 ) )
+        return colour( match.group( 2 ) or match.group( 3 ) )
     return _HIGHLIGHT.sub( replace, plain )
+
+
+def append_tree_prose(
+        lines,
+        text,
+        first_branch,
+        carried_branch,
+        paint,
+        width=WIDEST_PROSE,
+):
+    """Wrap prose under plain tree branches — same pattern as judgement trees.
+
+    ``first_branch`` / ``carried_branch`` are **uncoloured** glyph prefixes
+    (``tee`` / ``pipe`` / ``elbow`` / ``gap`` from :func:`glyphs`). Each emitted
+    line is ``as_subdued(branch) + paint(piece)``. Judgement trees and Options
+    Error pass ``paint=lambda p: highlight_values(p, colour)``; callers that need
+    richer token colour supply their own ``paint``.
+
+    Wrap width uses ``len(first_branch)`` (plain), not ANSI-aware length, so tee
+    and elbow stay interchangeable the way ``_judgement_tree_lines`` does.
+    """
+    from cuppa.colourise import as_subdued
+
+    if width is None:
+        wrap_width = None
+    else:
+        wrap_width = max( width - len( first_branch ), NARROWEST_PROSE )
+    branch = first_branch
+    for piece in wrapped( text, wrap_width ):
+        lines.append( as_subdued( branch ) + paint( piece ) )
+        branch = carried_branch
 
 
 def format_severity_count_brackets( errors=0, warnings=0, notes=0 ):

@@ -9,6 +9,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Additive structured CLI help without ``-D``: prefer ``--help-topic=`` /
+  ``--help-topic=<topic>`` / ``--help-topic=--flag`` (Cuppa flag style, same
+  early-exit family as ``--info``). Optional ``cuppa help ...`` short form.
+  Report chrome matches judgement trees (shared ``append_tree_prose``): info
+  ``[help]:`` chip, emphasised flags, required ``=``, green metavars / choice
+  unions, ``(current …)`` defaults on the flag line, derived
+  ``If not specified`` leaves only when a value tracks another setting, and
+  folded deprecated / alt-spelling aliases. Structured topics: ``build``,
+  ``scons``, ``configure``, ``storage``, ``develop``, ``output``,
+  ``dependencies``, ``boost``, ``packages``, ``cascade``, ``toolchains``,
+  ``cxx-modules``, ``cxx-profiles``, ``reports``. Cuppa flags use co-located
+  ``topics=`` / ``help_spec`` on ``add_option`` (flat SCons ``help=`` derived
+  from the same dict). Curated SCons built-ins are catalog-only
+  (``scons_help``) under ``scons``, with ``-Q`` / ``-s`` also in ``output`` and
+  ``-c`` / ``-n`` / ``-j`` also in ``build``. Flag lines with both forms show
+  ``-s/--silent`` (short first). ``--list-format`` appears in ``storage``,
+  ``develop``, ``dependencies``, and ``cascade``. ``--toolchains`` /
+  ``--stdcpp`` also appear in ``build``; ``--stdcpp`` / ``--clang-stdlib``
+  also in ``cxx-modules`` and ``cxx-profiles``. Verbosity / env propagation /
+  runners live under ``output``. Macro topics: ``core`` (Cuppa families),
+  ``plugins`` (named dependency / profile / method plugin topics such as
+  ``boost`` and ``quince``), ``project`` (tip-side union; loads the
+  SConstruct with ``-D`` then exits), ``project-local`` (tip
+  ``cuppa.add_option``), ``project-dependencies`` (tip-constructed location /
+  package flags), and ``all`` (core and plugins; excludes tip-side). The bare
+  ``cuppa help`` index nests ``all`` → ``core`` / ``plugins``, then
+  ``project`` → ``project-local`` / ``project-dependencies`` → named tip deps
+  (flag counts throughout). Bare index and project topics load the
+  SConstruct with ``-D`` when findable so tip counts are honest; outside a
+  project the early catalog omits the ``project`` node. Location and GitLab
+  package factories auto-tag ``topics=(<name>,)``. ``cuppa --info`` (text)
+  and the end of SCons' flat ``-h`` / ``--help`` dump point at
+  ``cuppa help`` / ``cuppa help {TOPIC|FLAG}`` for discoverability.
+  Tip/package ``add_options`` routes through Cuppa's wrapper so ``topics=``
+  never reaches SCons ``AddOption``. Tip-constructed location / package
+  dependencies nest under ``project-dependencies`` as named topics
+  (``cuppa help baa``, ``cuppa help fmtlib_fmt``); bundled modules such as
+  Quince stay under ``plugins``. Location / GitLab package flags use
+  semantic metavars (``VERSION``, ``REGISTRY_URL``, ``DEVELOP_PATH``, …)
+  instead of dest-derived names. ``topics=`` / ``help_spec=`` are documented
+  under Extending cuppa.   Antora CLI hub maps each child page to the matching
+  terminal topic ids (``cli-reference.adoc#cli-help-topic-map``); every
+  ``cli/*.adoc`` child TIP points at ``cuppa help <topic>``.   Help paging is opt-in on a TTY (``--pager`` or ``CUPPA_HELP_PAGER``;
+  ``--no-pager`` forces a plain dump). Unique near-miss topic/flag tokens
+  auto-resolve; ambiguous or unknown tokens show ranked ``Did you mean``
+  suggestions.   Choice enums (``--verbosity``, ``--decider``, ``--stdcpp``,
+  report link styles, …) carry per-choice blurbs; ``--jobs`` documents the
+  ``--parallel=N`` refuse as a ``refused with`` leaf. Optional-value flags
+  render as ``--parallel{=N}``; example leaves that only repeat the bare
+  flag are omitted. Bare ``cuppa --help`` / ``-h`` still use SCons' flat
+  dump after ``-D`` (discoverability trailer only — not a TOC takeover).
+  Plan: ``design/plans/cli-help-topics.md``.
+
 - ``StagePackageLibraries`` / ``CollectPackageLibraries`` copy Cuppa package
   shared libraries next to tip programs (sibling ``lib/``; Windows: beside the
   exe) or into an explicit folder for Docker / assembly. ``env.Build`` stages
@@ -22,6 +75,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ``--run`` is unchanged. Plan: ``design/plans/package-runtime-deploy.md``.
 
 ### Changed
+
+- ``--remove-settings`` / ``--remove-global-settings`` accept CLI names
+  (``terse-output``, ``--terse-output``) as well as file keys
+  (``terse_output``), matching the ``--save-conf`` mental model. Metavar is
+  ``FLAG_LIST``; file keys remain the advanced form.
 
 - ``--parallel`` help and Antora ``cli/building.adoc`` note the (now fixed)
   terse + multi-job spurious-rebuild class and point at SCons

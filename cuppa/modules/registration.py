@@ -33,8 +33,13 @@ def add_to_env( module_name, env, *args ):
 
 
 def add_options( module_name ):
-    import SCons.Script
-    __call_classmethod_for_classes_in_module( 'cuppa', module_name, __package('cuppa'), "add_options", SCons.Script.AddOption )
+    # Route through Cuppa's wrapper so ``topics=`` / ``help_spec`` land in the
+    # structured-help catalog (SCons still receives AddOption underneath).
+    from cuppa.core import options as cuppa_options
+    __call_classmethod_for_classes_in_module(
+            'cuppa', module_name, __package('cuppa'), "add_options",
+            cuppa_options.add_option,
+    )
 
 
 def get_options( module_name, env ):
@@ -86,6 +91,13 @@ def try_load_module( package, name, path ):
             finally:
                 if filehandle:
                     filehandle.close()
+            # ``imp.find_module`` returns the package *directory* for packages;
+            # callers (and ``dirname`` for child walks) expect ``__file__`` /
+            # ``__init__.py`` the way importlib does on 3.12+.
+            if module is not None:
+                mod_file = getattr( module, "__file__", None )
+                if mod_file:
+                    pathname = mod_file
         except ImportError:
             pass
 
@@ -94,6 +106,9 @@ def try_load_module( package, name, path ):
         try:
             qualified_name = package and package + "." + name or name
             module = sys.modules[ qualified_name ]
+            # Already imported — still need ``__file__`` so callers can walk
+            # sibling modules under the package directory (``__all__`` children).
+            pathname = getattr( module, "__file__", None )
         except KeyError:
             spec = importlib.machinery.PathFinder.find_spec( name, path and [ path ] or None )
             if spec is not None:
@@ -118,9 +133,9 @@ def __package( name ):
             filehandle, pathname, description = imp.find_module( name, None )
             try:
                 try:
-                    module = sys.modules[ name ]
+                    sys.modules[ name ]
                 except KeyError:
-                    module = imp.load_module( name, filehandle, pathname, description )
+                    imp.load_module( name, filehandle, pathname, description )
                 package = pathname
             finally:
                 if filehandle:
@@ -129,13 +144,16 @@ def __package( name ):
             pass
 
     except ImportError:
-        import importlib
-        spec = importlib.machinery.BuiltinImporter.find_spec( name )
-        if spec:
-            module = importlib.util.module_from_spec( spec )
-            sys.modules[spec.name] = module
-            spec.loader.exec_module( module )
-            package = spec.parent
+        import importlib.util
+        # ``imp`` is gone on modern Python; prefer the package search path so
+        # ``add_options("variants")`` still finds ``cuppa.variants.*``.
+        spec = importlib.util.find_spec( name )
+        if spec is not None:
+            locations = list( spec.submodule_search_locations or [] )
+            if locations:
+                package = locations[0]
+            elif spec.origin:
+                package = spec.origin
 
     return package
 
@@ -144,29 +162,67 @@ def __call_classmethod_for_classes_in_module( package, name, path, method, *args
 
     module, pathname = try_load_module( package, name, path )
     if module:
+        from os.path import dirname, isdir
+        # Packages like ``cuppa.variants`` / ``cuppa.dependencies`` expose
+        # children via ``__all__`` / ``get_module_list`` without importing them
+        # as attributes. Prefer that list so nested packages (e.g.
+        # ``cuppa.dependencies.boost``) are not walked as option modules —
+        # leaf modules often import them, which previously caused recursion.
+        parent_package = package + "." + name if package else name
+        # File pathnames → parent dir; package-dir pathnames (legacy ``imp``)
+        # are already the child search root.
+        if not pathname:
+            child_path = path
+        elif isdir( pathname ):
+            child_path = pathname
+        else:
+            child_path = dirname( pathname )
+
         for member_name in dir( module ):
-
             member = getattr( module, member_name )
+            if not inspect.isclass( member ):
+                continue
+            try:
+                function = getattr( member, method )
+                if callable( function ):
+                    try:
+                        function( *args, **kwargs )
+                    except Exception as error:
+                        if logger.isEnabledFor( logging.EXCEPTION ):
+                            logger.error( "[{}] in [{}] failed with error [{}]".format( as_info(str(method)), as_notice(str(member)), as_info(str(error)) ) )
+                            traceback.print_exc()
+                        raise error
+            except AttributeError:
+                pass
 
-            if inspect.ismodule( member ):
-                if package:
-                    parent_package = package + "." + name
-                else:
-                    parent_package = name
-                __call_classmethod_for_classes_in_module( parent_package, member_name, pathname, method, *args, **kwargs )
+        declared = [
+                child_name for child_name in ( getattr( module, "__all__", () ) or () )
+                if isinstance( child_name, str ) and not child_name.startswith( "_" )
+        ]
+        if declared:
+            for child_name in declared:
+                __call_classmethod_for_classes_in_module(
+                        parent_package, child_name, child_path, method, *args, **kwargs
+                )
+            return
 
-            elif inspect.isclass( member ):
-                try:
-                    function = getattr( member, method )
-                    if callable( function ):
-                        try:
-                            function( *args, **kwargs )
-                        except Exception as error:
-                            if logger.isEnabledFor( logging.EXCEPTION ):
-                                logger.error( "[{}] in [{}] failed with error [{}]".format( as_info(str(method)), as_notice(str(member)), as_info(str(error)) ) )
-                                traceback.print_exc()
-                            raise error
-                except AttributeError:
-                    pass
+        # No ``__all__``: only walk direct submodule attributes that live under
+        # this package path (ignore unrelated imports).
+        if not getattr( module, "__path__", None ):
+            return
+        for member_name in dir( module ):
+            member = getattr( module, member_name )
+            if not inspect.ismodule( member ):
+                continue
+            member_file = getattr( member, "__file__", "" ) or ""
+            if child_path and member_file and child_path not in member_file:
+                continue
+            member_package = getattr( member, "__package__", "" ) or ""
+            if member_package != parent_package:
+                # Nested packages (``parent.child.grandchild``) stay out.
+                continue
+            __call_classmethod_for_classes_in_module(
+                    parent_package, member_name, child_path, method, *args, **kwargs
+            )
 
 #-------------------------------------------------------------------------------

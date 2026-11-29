@@ -5,6 +5,10 @@ Toolchain options select discovered compilers or register additional compiler in
 Feature options then request a dialect or capability from every selected toolchain. Cuppa stops
 with a clear reason when an explicitly requested feature cannot be honoured.
 
+TIP: Terminal topic help: `cuppa help toolchains`, `cuppa help cxx-modules`,
+`cuppa help cxx-profiles` (or the matching `--help-topic=` forms). Hub map:
+xref:cli-reference.adoc#cli-help-topic-map[CLI reference — Detailed reference].
+
 == Selecting toolchains
 
 [cols="3,7"]

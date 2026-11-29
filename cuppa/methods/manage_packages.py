@@ -174,237 +174,377 @@ class PublishPackageMethod(object):
 
     @classmethod
     def add_options( cls, add_option ):
-        add_option( '--publish-package', dest='publish-package', action='store_true',
-                    help='Specify that you want to publish a package.' )
         add_option(
-                '--stage-package',
-                dest='stage-package',
-                action='store_true',
-                help=(
-                        'Build and stage this package\'s archive under final/ '
-                        'without uploading. Used by nested --stage-develop '
-                        'sessions. Cannot be combined with --publish-package.'
-                ),
+                "--publish-package",
+                dest="publish-package",
+                action="store_true",
+                topics=( "packages", ),
+                topic_order=10,
+                help_spec={
+                        "prose": (
+                                "Publish a package declared through "
+                                "env.PublishPackage(...). With --cascade, "
+                                "nested publisher sessions refuse "
+                                "-n/--no-exec."
+                        ),
+                        "refused_with": ( "--stage-package", ),
+                },
         )
         add_option(
-                '--amend-package-manifest',
+                "--stage-package",
+                dest="stage-package",
+                action="store_true",
+                topics=( "packages", ),
+                topic_order=20,
+                help_spec={
+                        "prose": (
+                                "Build and stage this package's archive under "
+                                "final/ without uploading. Used by nested "
+                                "--stage-develop sessions."
+                        ),
+                        "refused_with": ( "--publish-package", ),
+                },
+        )
+        add_option(
+                "--amend-package-manifest",
                 dest=AMEND_PACKAGE_MANIFEST_OPTION,
-                action='store_true',
-                help=(
-                        'Rewrite cuppa-publish.json from the publisher kwargs, '
-                        'retar the package archive, and skip DownloadExtract / '
-                        'CMake (and RemoveEmptyDirs). Prefer an existing '
-                        'final/<package>/<version>/ stage; otherwise extract a '
-                        'local archive or download it from the registry first. '
-                        'Removes any legacy cuppa-dependency.json twin. Pair with '
-                        '--publish-package to upload. Tip-only — does not enable '
-                        'cascade DAG amend (use --amend-cascade-manifests). '
-                        'Does not restage binaries from source_include_dir / '
-                        'source_lib_dir.'
-                ),
+                action="store_true",
+                topics=( "packages", ),
+                topic_order=30,
+                help_spec={
+                        "prose": (
+                                "Rewrite cuppa-publish.json from the publisher "
+                                "kwargs, retar the package archive, and skip "
+                                "DownloadExtract / CMake (and RemoveEmptyDirs). "
+                                "Prefer an existing final/<package>/<version>/ "
+                                "stage; otherwise extract a local archive or "
+                                "download it from the registry first. Removes "
+                                "any legacy cuppa-dependency.json twin. Pair "
+                                "with --publish-package to upload. Tip-only — "
+                                "does not enable cascade DAG amend (use "
+                                "--amend-cascade-manifests). Does not restage "
+                                "binaries from source_include_dir / "
+                                "source_lib_dir."
+                        ),
+                        "related": (
+                                {
+                                        "flag": "--publish-package",
+                                        "blurb": "Upload after amending.",
+                                },
+                                {
+                                        "flag": "--amend-cascade-manifests",
+                                        "blurb": (
+                                                "Cascade DAG amend across "
+                                                "publisher nests."
+                                        ),
+                                },
+                        ),
+                },
         )
         add_option(
-                '--amend-cascade-manifests',
+                "--amend-cascade-manifests",
                 dest=AMEND_CASCADE_MANIFESTS_OPTION,
-                action='store_true',
-                help=(
-                        'With --cascade and a nest companion, rewrite traveling '
-                        'metadata in each publisher nest without a full rebuild: '
-                        'nests receive --amend-package-manifest (build-deps nests '
-                        'also get --stage-package, no upload; publish companions '
-                        'amend and upload). Tip-only --amend-package-manifest '
-                        'stays single-publisher and does not imply this. Requires '
-                        '--cascade.'
-                ),
+                action="store_true",
+                topics=( "cascade", ),
+                topic_order=40,
+                help_spec={
+                        "requires": ( "--cascade", ),
+                        "prose": (
+                                "With --cascade and a nest companion, rewrite "
+                                "traveling metadata in each publisher nest "
+                                "without a full rebuild: nests receive "
+                                "--amend-package-manifest (build-deps nests "
+                                "also get --stage-package, no upload; publish "
+                                "companions amend and upload). Tip-only "
+                                "--amend-package-manifest stays "
+                                "single-publisher and does not imply this."
+                        ),
+                },
         )
         add_option(
-                '--cascade',
-                dest='cascade',
-                action='store_true',
-                help=(
-                        'Enable package-dependency cascade (resolve publisher '
-                        'trees / nest sessions). Pair with a companion: '
-                        '--publish-package (nested publish + tip upload), '
-                        '--publish-cascade-dependencies (nested publish, tip '
-                        'build only), --build-cascade-dependencies (nested '
-                        'build, no registry upload, tip build only), '
-                        '--consume-cascade-dependencies (bind existing forest '
-                        'stages, no nest), --cascade-plan, --collect-cascade, or '
-                        '--update-publishers. Optional --amend-cascade-manifests '
-                        'makes nests metadata-amend instead of full-building. '
-                        'Not compatible with -n/--no-exec when nested sessions '
-                        'would run. Nested publishes that are already current in '
-                        'the registry are skipped unless --force is set.'
-                ),
+                "--cascade",
+                dest="cascade",
+                action="store_true",
+                topics=( "cascade", ),
+                topic_order=10,
+                help_spec={
+                        "prose": (
+                                "Enable package-dependency cascade (resolve "
+                                "publisher trees / nest sessions). Pair with a "
+                                "companion: --publish-package (nested publish + "
+                                "tip upload), --publish-cascade-dependencies "
+                                "(nested publish, tip build only), "
+                                "--build-cascade-dependencies (nested build, "
+                                "no registry upload, tip build only), "
+                                "--consume-cascade-dependencies (bind existing "
+                                "forest stages, no nest), --cascade-plan, "
+                                "--collect-cascade, or --update-publishers. "
+                                "Optional --amend-cascade-manifests makes nests "
+                                "metadata-amend instead of full-building. Nest "
+                                "companions refuse -n/--no-exec; "
+                                "--cascade-plan, --collect-cascade, "
+                                "--consume-cascade-dependencies, and "
+                                "--update-publishers (without a nest action) "
+                                "allow it. Nested publishes that are already "
+                                "current in the registry are skipped unless "
+                                "--force is set."
+                        ),
+                },
         )
         add_option(
-                '--build-and-publish-dependencies',
-                dest='cascade',
-                action='store_true',
-                help=(
-                        'Deprecated alias of --cascade (removed in Cuppa 2.0)'
-                ),
+                "--build-and-publish-dependencies",
+                dest="cascade",
+                action="store_true",
+                topics=( "cascade", ),
+                topic_order=11,
+                help_spec={
+                        "prose": "Deprecated alias for --cascade.",
+                },
         )
         add_option(
-                '--force',
-                dest='force',
-                action='store_true',
-                help=(
-                        'With --cascade, rebuild and upload every resolved '
-                        'dependency even when the tip\'s consume archive '
-                        'already matches the registry. Also forces nested '
-                        'PublishPackage targets to rebuild.'
-                ),
+                "--force",
+                dest="force",
+                action="store_true",
+                topics=( "cascade", ),
+                topic_order=50,
+                help_spec={
+                        "prose": (
+                                "With --cascade, rebuild and upload every "
+                                "resolved dependency even when the tip's "
+                                "consume archive already matches the registry. "
+                                "Also forces nested PublishPackage targets to "
+                                "rebuild."
+                        ),
+                        "requires": ( "--cascade", ),
+                },
         )
         add_option(
-                '--publish-cascade-dependencies',
-                dest='publish-cascade-dependencies',
-                action='store_true',
-                help=(
-                        'With --cascade, build and --publish-package each '
-                        'resolved GitLab package dependency (leaf-first), '
-                        'refresh tip consume caches, then continue with the tip '
-                        'build only — do not upload the tip. Cannot be combined '
-                        'with --publish-package, --build-cascade-dependencies, or '
-                        '--consume-cascade-dependencies. '
-                        'Works for consume-only tips and publisher tips.'
-                ),
+                "--publish-cascade-dependencies",
+                dest="publish-cascade-dependencies",
+                action="store_true",
+                topics=( "cascade", ),
+                topic_order=60,
+                help_spec={
+                        "requires": ( "--cascade", ),
+                        "prose": (
+                                "Build and --publish-package each resolved "
+                                "GitLab package dependency (leaf-first), "
+                                "refresh tip consume caches, then continue "
+                                "with the tip build only — do not upload the "
+                                "tip. Works for consume-only tips and "
+                                "publisher tips."
+                        ),
+                        "refused_with": (
+                                "--publish-package",
+                                "--build-cascade-dependencies",
+                                "--consume-cascade-dependencies",
+                                "-n",
+                                "--no-exec",
+                        ),
+                },
         )
         add_option(
-                '--build-cascade-dependencies',
-                dest='build-cascade-dependencies',
-                action='store_true',
-                help=(
-                        'With --cascade, build each resolved GitLab package '
-                        'dependency (leaf-first) without registry upload, then '
-                        'continue with the tip build only. Nested sessions do '
-                        'not pass --publish-package. Cannot be combined with '
-                        '--publish-package, --publish-cascade-dependencies, or '
-                        '--consume-cascade-dependencies. '
-                        'Works for consume-only tips and publisher tips.'
-                ),
+                "--build-cascade-dependencies",
+                dest="build-cascade-dependencies",
+                action="store_true",
+                topics=( "cascade", ),
+                topic_order=70,
+                help_spec={
+                        "requires": ( "--cascade", ),
+                        "prose": (
+                                "Build each resolved GitLab package dependency "
+                                "(leaf-first) without registry upload, then "
+                                "continue with the tip build only. Nested "
+                                "sessions do not pass --publish-package. Works "
+                                "for consume-only tips and publisher tips."
+                        ),
+                        "refused_with": (
+                                "--publish-package",
+                                "--publish-cascade-dependencies",
+                                "--consume-cascade-dependencies",
+                                "-n",
+                                "--no-exec",
+                        ),
+                },
         )
         add_option(
-                '--consume-cascade-dependencies',
-                dest='consume-cascade-dependencies',
-                action='store_true',
-                help=(
-                        'With --cascade, bind each tip GitLab dependency to an '
-                        'existing publisher-root final/<package>/<version>/ '
-                        'stage (same toolchain rules as '
-                        '--build-cascade-dependencies) and continue with the '
-                        'tip build only. Does not nest and does not fall back '
-                        'to a registry extract. A missing or wrong-toolchain '
-                        'stage is an error — run --build-cascade-dependencies '
-                        '(or --amend-cascade-manifests) first. Cannot be '
-                        'combined with --publish-package, '
-                        '--publish-cascade-dependencies, '
-                        '--build-cascade-dependencies, or '
-                        '--amend-cascade-manifests. --develop still wins.'
-                ),
+                "--consume-cascade-dependencies",
+                dest="consume-cascade-dependencies",
+                action="store_true",
+                topics=( "cascade", ),
+                topic_order=80,
+                help_spec={
+                        "requires": ( "--cascade", ),
+                        "prose": (
+                                "Bind each tip GitLab dependency to an "
+                                "existing publisher-root "
+                                "final/<package>/<version>/ stage (same "
+                                "toolchain rules as "
+                                "--build-cascade-dependencies) and continue "
+                                "with the tip build only. Does not nest and "
+                                "does not fall back to a registry extract. A "
+                                "missing or wrong-toolchain stage is an error "
+                                "— run --build-cascade-dependencies (or "
+                                "--amend-cascade-manifests) first. --develop "
+                                "still wins."
+                        ),
+                        "refused_with": (
+                                "--publish-package",
+                                "--publish-cascade-dependencies",
+                                "--build-cascade-dependencies",
+                                "--amend-cascade-manifests",
+                        ),
+                },
         )
         add_option(
-                '--cascade-plan',
-                dest='cascade-plan',
-                action='store_true',
-                help=(
-                        'Report the resolved cascade publish order and each '
-                        'dependency\'s publisher tree, then stop without '
-                        'cloning, building, publishing, or uploading anything. '
-                        'Requires --cascade; --publish-package is not needed '
-                        'because nothing is published.'
-                ),
+                "--cascade-plan",
+                dest="cascade-plan",
+                action="store_true",
+                topics=( "cascade", ),
+                topic_order=90,
+                help_spec={
+                        "requires": ( "--cascade", ),
+                        "prose": (
+                                "Report the resolved cascade publish order and "
+                                "each dependency's publisher tree, then stop "
+                                "without cloning, building, publishing, or "
+                                "uploading anything. --publish-package is not "
+                                "needed because nothing is published."
+                        ),
+                },
         )
         add_option(
-                '--collect-cascade',
-                dest='collect-cascade',
-                action='store_true',
-                help=(
-                        'Resolve the cascade graph and clone missing publisher '
-                        'trees (with --clone-publishers) into the publishers '
-                        'forest, reusing trees that already exist, then stop '
-                        'without building or publishing. Requires --cascade; '
-                        '--publish-package is not needed. Not the same as '
-                        '--publish-package -n.'
-                ),
+                "--collect-cascade",
+                dest="collect-cascade",
+                action="store_true",
+                topics=( "cascade", ),
+                topic_order=100,
+                help_spec={
+                        "requires": ( "--cascade", ),
+                        "prose": (
+                                "Resolve the cascade graph and clone missing "
+                                "publisher trees (with --clone-publishers) into "
+                                "the publishers forest, reusing trees that "
+                                "already exist, then stop without building or "
+                                "publishing. --publish-package is not needed. "
+                                "Not the same as --publish-package -n."
+                        ),
+                },
         )
         add_option(
-                '--update-publishers',
-                dest='update-publishers',
-                action='store_true',
-                help=(
-                        'Fetch and fast-forward publisher working trees the '
-                        'cascade would use (same clean/behind gates as '
-                        '--update-develop). Skips --develop trees. Requires '
-                        '--cascade. Alone or with --collect-cascade it stops '
-                        'before build/upload; with --publish-package or '
-                        '--publish-cascade-dependencies it updates then runs '
-                        'the nested publish. Not with --cascade-plan. Live '
-                        'update refuses --offline; -n still checks remotes when '
-                        'online. Reports an ACTION table (updated / no change / '
-                        'left alone; dry-run: would update / leave alone).'
-                ),
+                "--update-publishers",
+                dest="update-publishers",
+                action="store_true",
+                topics=( "cascade", ),
+                topic_order=110,
+                help_spec={
+                        "requires": ( "--cascade", ),
+                        "prose": (
+                                "Fetch and fast-forward publisher working "
+                                "trees the cascade would use (same "
+                                "clean/behind gates as --update-develop). "
+                                "Skips --develop trees. Alone or with "
+                                "--collect-cascade it stops before "
+                                "build/upload; with --publish-package or "
+                                "--publish-cascade-dependencies it updates "
+                                "then runs the nested publish. Live update "
+                                "refuses --offline; -n still checks remotes "
+                                "when online. Reports an ACTION table "
+                                "(updated / no change / left alone; dry-run: "
+                                "would update / leave alone)."
+                        ),
+                        "refused_with": ( "--cascade-plan", "--offline", ),
+                },
         )
         add_option(
-                '--publisher-root',
-                dest='publisher-root',
-                type='string',
+                "--publisher-root",
+                dest="publisher-root",
+                type="string",
                 nargs=1,
-                help=(
-                        'Root directory of a publisher forest used to resolve '
-                        'package dependencies when package_source is omitted or '
-                        'is a git URL. With --clone-publishers this is also '
-                        'where a missing tree is cloned to.'
-                ),
+                metavar="PATH",
+                topics=( "cascade", ),
+                topic_order=120,
+                help_spec={
+                        "prose": (
+                                "Root directory of a publisher forest used to "
+                                "resolve package dependencies when "
+                                "package_source is omitted or is a git URL. "
+                                "With --clone-publishers this is also where a "
+                                "missing tree is cloned to."
+                        ),
+                        "derived_default": (
+                                "If not specified then "
+                                "<storage-root>/publishers is used"
+                        ),
+                },
         )
         add_option(
-                '--publish-modified',
-                dest='publish-modified',
-                action='store_true',
-                help=(
-                        'Allow a cascade publish from a publisher tree that '
-                        'holds work only this machine has (uncommitted '
-                        'changes, unpushed commits, or a branch with no '
-                        'upstream) — whether that tree is a --develop copy, '
-                        'a --publisher-root forest entry, or a '
-                        '--clone-publishers clone. Cascade refuses by '
-                        'default, because the registry version could not be '
-                        'rebuilt from history.'
-                ),
+                "--publish-modified",
+                dest="publish-modified",
+                action="store_true",
+                topics=( "cascade", ),
+                topic_order=130,
+                help_spec={
+                        "prose": (
+                                "Allow a cascade publish from a publisher tree "
+                                "that holds work only this machine has "
+                                "(uncommitted changes, unpushed commits, or a "
+                                "branch with no upstream) — whether that tree "
+                                "is a --develop copy, a --publisher-root "
+                                "forest entry, or a --clone-publishers clone. "
+                                "Cascade refuses by default, because the "
+                                "registry version could not be rebuilt from "
+                                "history."
+                        ),
+                },
         )
         add_option(
-                '--clone-publishers',
-                dest='clone-publishers',
-                action='store_true',
-                help=(
-                        'Let cascade clone a publisher tree it cannot find '
-                        'locally from its package_source URL, which may be '
-                        'pinned as url@branch, url@tag, or url@revision. '
-                        'Cascade then runs a build in that tree (unless '
-                        '--collect-cascade or --cascade-plan), so this is '
-                        'opt-in; --cascade-plan reports every URL and '
-                        'destination first, and --collect-cascade performs '
-                        'the clones without building. Clones land under '
-                        '--publisher-root when set, otherwise in '
-                        '<storage-root>/publishers. Existing trees are reused '
-                        'as they stand and never switched or overwritten. Not '
-                        'available with --offline.'
-                ),
+                "--clone-publishers",
+                dest="clone-publishers",
+                action="store_true",
+                topics=( "cascade", ),
+                topic_order=140,
+                help_spec={
+                        "prose": (
+                                "Let cascade clone a publisher tree it cannot "
+                                "find locally from its package_source URL, "
+                                "which may be pinned as url@branch, url@tag, "
+                                "or url@revision. Cascade then runs a build in "
+                                "that tree (unless --collect-cascade or "
+                                "--cascade-plan), so this is opt-in; "
+                                "--cascade-plan reports every URL and "
+                                "destination first, and --collect-cascade "
+                                "performs the clones without building. Clones "
+                                "land under --publisher-root when set, "
+                                "otherwise in <storage-root>/publishers. "
+                                "Existing trees are reused as they stand and "
+                                "never switched or overwritten."
+                        ),
+                        "refused_with": ( "--offline", ),
+                },
         )
         add_option(
-                '--cascade-variants',
-                dest='cascade-variants',
-                action='store_true',
-                help=(
-                        'With --cascade, nested package publish/build/stage '
-                        'sessions forward the tip\'s build variants (--rel, '
-                        '--dbg, --cov) instead of defaulting nest sessions to '
-                        '--rel. Tip --dbg already consumes rel package extracts; '
-                        'this flag is only needed when nest package stems should '
-                        'match the tip variants. Location --stage-develop project '
-                        'nests always keep tip variants.'
-                ),
+                "--cascade-variants",
+                dest="cascade-variants",
+                action="store_true",
+                topics=( "cascade", ),
+                topic_order=150,
+                help_spec={
+                        "requires": ( "--cascade", ),
+                        "prose": (
+                                "Nested package publish/build/stage sessions "
+                                "forward the tip's build variants (--rel, "
+                                "--dbg, --cov) instead of defaulting nest "
+                                "sessions to --rel. Tip --dbg already consumes "
+                                "rel package extracts; this flag is only "
+                                "needed when nest package stems should match "
+                                "the tip variants. Location --stage-develop "
+                                "project nests always keep tip variants."
+                        ),
+                },
         )
+
+
 
 
 class InstallPackageMethod(object):

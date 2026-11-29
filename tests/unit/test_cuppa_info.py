@@ -32,10 +32,16 @@ def test_argv_offline_and_list_format():
 
 
 def test_report_info_text( monkeypatch ):
+    from cuppa.output_processor import strip_ansi
+
     monkeypatch.setattr( cuppa_version, 'probe_pypi_latest', lambda: '9.9.9' )
     out = io.StringIO()
     cuppa_version.report_info( offline=False, list_format='text', out=out )
-    assert out.getvalue() == "cuppa {}\n".format( get_version() )
+    plain = strip_ansi( out.getvalue() )
+    assert plain.startswith( "cuppa {}\n".format( get_version() ) )
+    assert "Try cuppa help or cuppa help {TOPIC|FLAG}" in plain
+    assert "structured topic and flag help" in plain
+    assert "cuppa --help-topic=" not in plain
 
 
 def test_report_info_json_includes_pypi( monkeypatch ):

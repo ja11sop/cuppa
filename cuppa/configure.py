@@ -22,44 +22,183 @@ from cuppa.colourise import as_info, as_notice
 from cuppa.log import logger
 
 
-cuppa.core.options.add_option( '--show-conf', dest='show_conf', action='store_true',
-                               help='Show the merged settings from the global and project '
-                                    'configuration files (effective cuppa -D line)' )
+def add_configure_options():
+    """Register configure.conf / ~/.cuppaconfig flags (safe to call again for help)."""
+    add_option = cuppa.core.options.add_option
+    add_option(
+            "--show-conf",
+            dest="show_conf",
+            action="store_true",
+            topics=( "configure", ),
+            topic_order=10,
+            help_spec={
+                    "prose": (
+                            "Show the merged settings from the global and "
+                            "project configuration files (effective cuppa -D "
+                            "line)."
+                    ),
+            },
+    )
 
-cuppa.core.options.add_option( '--show-global-conf', dest='show_global_conf', action='store_true',
-                               help='Show the settings in the global configuration file '
-                                    '(~/.cuppaconfig) only' )
+    add_option(
+            "--show-global-conf",
+            dest="show_global_conf",
+            action="store_true",
+            topics=( "configure", ),
+            topic_order=20,
+            help_spec={
+                    "prose": (
+                            "Show the settings in the global configuration "
+                            "file (~/.cuppaconfig) only."
+                    ),
+            },
+    )
 
-cuppa.core.options.add_option( '--save-conf', dest='save_conf', action='store_true',
-                               help='Save the current command-line as a configuration file' )
+    add_option(
+            "--save-conf",
+            dest="save_conf",
+            action="store_true",
+            topics=( "configure", ),
+            topic_order=30,
+            help_spec={
+                    "prose": (
+                            "Save the current command-line as a configuration "
+                            "file."
+                    ),
+            },
+    )
 
-cuppa.core.options.add_option( '--save-global-conf', dest='save_global_conf', action='store_true',
-                               help='Save the current command-line as a global configuration file' )
+    add_option(
+            "--save-global-conf",
+            dest="save_global_conf",
+            action="store_true",
+            topics=( "configure", ),
+            topic_order=40,
+            help_spec={
+                    "prose": (
+                            "Save the current command-line as a global "
+                            "configuration file."
+                    ),
+            },
+    )
 
-cuppa.core.options.add_option( '--update-conf', dest='update_conf', action='store_true',
-                               help='Update the configuration file with the current command-line' )
+    add_option(
+            "--update-conf",
+            dest="update_conf",
+            action="store_true",
+            topics=( "configure", ),
+            topic_order=50,
+            help_spec={
+                    "prose": (
+                            "Update the configuration file with the current "
+                            "command-line."
+                    ),
+            },
+    )
 
-cuppa.core.options.add_option( '--update-global-conf', dest='update_global_conf', action='store_true',
-                               help='Update the global configuration file with the current command-line' )
+    add_option(
+            "--update-global-conf",
+            dest="update_global_conf",
+            action="store_true",
+            topics=( "configure", ),
+            topic_order=60,
+            help_spec={
+                    "prose": (
+                            "Update the global configuration file with the "
+                            "current command-line."
+                    ),
+            },
+    )
 
-cuppa.core.options.add_option( '--remove-settings', type='string', nargs=1,
-                               action='callback', callback=cuppa.core.options.list_parser( 'remove_settings' ),
-                               help='Remove the listed settings from the configuration file' )
+    add_option(
+            "--remove-settings",
+            type="string",
+            nargs=1,
+            metavar="FLAG_LIST",
+            action="callback",
+            callback=cuppa.core.options.list_parser( "remove_settings" ),
+            topics=( "configure", ),
+            topic_order=70,
+            help_spec={
+                    "prose": (
+                            "Remove flags from the project configure.conf. "
+                            "FLAG_LIST is a comma-separated list of CLI names "
+                            "(e.g. terse-output or --terse-output), matching how "
+                            "--save-conf records them. File keys (e.g. "
+                            "terse_output) also work. Inspect with --show-conf."
+                    ),
+                    "examples": (
+                            "--remove-settings=terse-output,native-output",
+                    ),
+            },
+    )
 
-cuppa.core.options.add_option( '--remove-global-settings', type='string', nargs=1,
-                               action='callback', callback=cuppa.core.options.list_parser( 'remove_global_settings' ),
-                               help='Remove the listed settings from the global configuration file' )
+    add_option(
+            "--remove-global-settings",
+            type="string",
+            nargs=1,
+            metavar="FLAG_LIST",
+            action="callback",
+            callback=cuppa.core.options.list_parser( "remove_global_settings" ),
+            topics=( "configure", ),
+            topic_order=80,
+            help_spec={
+                    "prose": (
+                            "Remove flags from ~/.cuppaconfig. FLAG_LIST is a "
+                            "comma-separated list of CLI names (e.g. "
+                            "terse-output or --terse-output), matching how "
+                            "--save-conf records them. File keys (e.g. "
+                            "terse_output) also work. Inspect with "
+                            "--show-global-conf."
+                    ),
+                    "examples": (
+                            "--remove-global-settings=terse-output,native-output",
+                    ),
+            },
+    )
 
-cuppa.core.options.add_option( '--clear-conf', dest='clear_conf', action='store_true',
-                               help='Clear the configuration file' )
+    add_option(
+            "--clear-conf",
+            dest="clear_conf",
+            action="store_true",
+            topics=( "configure", ),
+            topic_order=90,
+            help_spec={
+                    "prose": "Clear the configuration file.",
+            },
+    )
 
-cuppa.core.options.add_option( '--clear-global-conf', dest='clear_global_conf', action='store_true',
-                               help='Clear the global configuration file' )
+    add_option(
+            "--clear-global-conf",
+            dest="clear_global_conf",
+            action="store_true",
+            topics=( "configure", ),
+            topic_order=100,
+            help_spec={
+                    "prose": "Clear the global configuration file.",
+            },
+    )
 
-cuppa.core.options.add_option( '--use-conf', dest='use_conf', action='store',
-                               type='string', nargs=1,
-                               help='Read and write this configuration file path instead of the '
-                                    'project configure.conf' )
+    add_option(
+            "--use-conf",
+            dest="use_conf",
+            action="store",
+            type="string",
+            nargs=1,
+            metavar="CONFIGURATION_PATH",
+            topics=( "configure", ),
+            topic_order=110,
+            help_spec={
+                    "prose": (
+                            "Read and write CONFIGURATION_PATH instead of the "
+                            "project configure.conf."
+                    ),
+                    "examples": ( "--use-conf=_cuppa/configure.conf", ),
+            },
+    )
+
+
+add_configure_options()
 
 
 class never_save(object):
@@ -337,9 +476,12 @@ class Configure(object):
         initial_option_count = len(self._loaded_options)
         logger.info( "Remove settings requested for the following options {}".format( remove_options ) )
         for setting in remove_options:
-            if setting in self._loaded_options:
-                del self._loaded_options[setting]
-                logger.info( "Removing option [{}] as requested".format( as_notice( "--" + setting ) ) )
+            key = cuppa.core.options.resolve_conf_setting_key(
+                    setting, known_keys=self._loaded_options
+            )
+            if key in self._loaded_options:
+                del self._loaded_options[key]
+                logger.info( "Removing option [{}] as requested".format( as_notice( key ) ) )
         if initial_option_count != len(self._loaded_options):
             self._update_conf( conf_path )
 

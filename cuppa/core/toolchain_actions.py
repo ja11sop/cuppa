@@ -42,9 +42,30 @@ HEADING_HINT = 'family-version-driver-name(s)'
 
 def add_toolchain_action_options( add_option ):
     add_option(
-        '--list-toolchains', dest='list_toolchains', action='store_true',
-        help="List discovered (PATH) and registered (managed) toolchains as a "
-             "family → version → driver → name tree and exit",
+            "--list-toolchains",
+            dest="list_toolchains",
+            action="store_true",
+            topics=( "toolchains", ),
+            topic_order=20,
+            help_spec={
+                    "prose": (
+                            "List discovered (PATH) and registered (managed) "
+                            "toolchains as a family → version → driver → name "
+                            "tree and exit."
+                    ),
+                    "related": (
+                            {
+                                    "flag": "--list-format",
+                                    "choices": ( "text", "verbose", "json" ),
+                                    "blurb": "Output format for this listing.",
+                            },
+                            {
+                                    "flag": "--toolchains",
+                                    "blurb": "Select which toolchains to build with.",
+                            },
+                    ),
+                    "examples": ( "--list-toolchains", ),
+            },
     )
 
 

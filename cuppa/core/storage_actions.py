@@ -47,32 +47,131 @@ MIDDLE_WIDTH = 12
 def add_storage_action_options( add_option ):
 
     add_option(
-        '--list-available-reports', dest='list_available_reports', action='store_true',
-        help="List built-in HTML report kinds and which registered/discovered toolchains on "
-             "this system can produce each (not a scan of report files on disk) and exit",
+            "--list-builds",
+            dest="list_builds",
+            action="store_true",
+            topics=( "storage", ),
+            topic_order=100,
+            help_spec={
+                    "prose": (
+                            "List build trees under the build root (folder, "
+                            "toolchain, sconscript views) and exit."
+                    ),
+            },
     )
     add_option(
-        '--list-builds', dest='list_builds', action='store_true',
-        help="List build trees under the build root (folder, toolchain, sconscript views) and exit",
+            "--remove-builds",
+            dest="remove_builds",
+            action="store_true",
+            topics=( "storage", ),
+            topic_order=110,
+            help_spec={
+                    "prose": (
+                            "Remove every variant subtree under the build root "
+                            "that matches the current toolchain / variant "
+                            "selection, then exit."
+                    ),
+            },
     )
     add_option(
-        '--remove-builds', dest='remove_builds', action='store_true',
-        help="Remove every variant subtree under the build root that matches the current"
-             " toolchain / variant selection, then exit",
+            "--remove-all-builds",
+            dest="remove_all_builds",
+            action="store_true",
+            topics=( "storage", ),
+            topic_order=120,
+            help_spec={
+                    "prose": (
+                            "Remove the entire build root (currently _build), "
+                            "then exit."
+                    ),
+            },
     )
     add_option(
-        '--remove-all-builds', dest='remove_all_builds', action='store_true',
-        help="Remove the entire build root, then exit",
+            "--list-available-reports",
+            dest="list_available_reports",
+            action="store_true",
+            topics=( "storage", ),
+            topic_order=130,
+            help_spec={
+                    "prose": (
+                            "List built-in HTML report kinds and which "
+                            "registered/discovered toolchains on this system "
+                            "can produce each (not a scan of report files on "
+                            "disk) and exit."
+                    ),
+                    "related": (
+                            {
+                                    "flag": "--list-format",
+                                    "choices": ( "text", "verbose", "json" ),
+                                    "blurb": (
+                                            "Output format for this listing "
+                                            "(and other --list-* reports)."
+                                    ),
+                            },
+                    ),
+            },
     )
     add_option(
-        '--list-format', dest='list_format', choices=( 'text', 'verbose', 'json' ),
-        nargs=1, action='store', default='text',
-        help="Output format for --list-* options: text (default), verbose (text plus "
-             "LOCATION for --list-dependencies / --list-downloads), or json "
-             "(including --list-develop / --list-publishers / --list-toolchains / "
-             "--list-available-reports). Section filtering for dependency and "
-             "download listings is --list-scope; working-copy LOCATION overlay for "
-             "--list-dependencies is --list-location",
+            "--list-format",
+            dest="list_format",
+            choices=( "text", "verbose", "json" ),
+            nargs=1,
+            action="store",
+            default="text",
+            topics=( "storage", "develop", "dependencies", "cascade" ),
+            topic_order=140,
+            help_spec={
+                    "overview": (
+                            "Output format for --list-* options (including "
+                            "--list-dependencies / --list-downloads / "
+                            "--list-develop / --list-publishers / "
+                            "--list-toolchains / --list-available-reports)."
+                    ),
+                    "choice_help": (
+                            (
+                                    "text",
+                                    "default",
+                                    "Normal text output optimised for humans "
+                                    "to read.",
+                            ),
+                            (
+                                    "verbose",
+                                    None,
+                                    "Same as text but with LOCATION "
+                                    "information when used with "
+                                    "--list-dependencies and --list-downloads.",
+                            ),
+                            (
+                                    "json",
+                                    None,
+                                    "The full verbose output in "
+                                    "machine-readable format.",
+                            ),
+                    ),
+                    "related": (
+                            {
+                                    "flag": "--list-scope",
+                                    "choices": (
+                                            "all",
+                                            "resolve",
+                                            "referenced",
+                                            "unreferenced",
+                                            "compact",
+                                    ),
+                                    "blurb": (
+                                            "Section filtering for dependency "
+                                            "and download listings."
+                                    ),
+                            },
+                            {
+                                    "flag": "--list-location",
+                                    "blurb": (
+                                            "Working-copy LOCATION overlay for "
+                                            "--list-dependencies."
+                                    ),
+                            },
+                    ),
+            },
     )
     from cuppa.core import dependency_actions
     from cuppa.core import publisher_actions
@@ -1052,17 +1151,14 @@ def _judgement_tree_lines(
             groups.append( ( severity, group ) )
 
     def append_prose( text, colour, first_branch, carried_branch ):
-        if prose_width is None:
-            wrap_width = None
-        else:
-            wrap_width = max( prose_width - len( first_branch ), storage.NARROWEST_PROSE )
-        branch = first_branch
-        for piece in storage.wrapped( text, wrap_width ):
-            lines.append(
-                    as_subdued( branch )
-                    + storage.highlight_values( piece, colour )
-            )
-            branch = carried_branch
+        storage.append_tree_prose(
+                lines,
+                text,
+                first_branch,
+                carried_branch,
+                lambda piece, colour=colour: storage.highlight_values( piece, colour ),
+                width=prose_width,
+        )
 
     for group_index, ( severity, group ) in enumerate( groups ):
         last_group = group_index == len( groups ) - 1

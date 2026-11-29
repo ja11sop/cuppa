@@ -25,7 +25,7 @@ Format is `key = value` lines; values are parsed with `ast.literal_eval`.
 | `--show-global-conf` | Print settings from `~/.cuppaconfig` only
 | `--save-conf` | Write current CLI options to the project conf
 | `--update-conf` | Merge current CLI into the project conf
-| `--remove-settings=a,b` | Drop listed keys from the project conf
+| `--remove-settings=a,b` | Drop listed CLI names (or file keys) from the project conf
 | `--clear-conf` | Delete the project conf
 | `--save-global-conf` / `--update-global-conf` / `--clear-global-conf` / `--remove-global-settings` | Write / clear operations on `~/.cuppaconfig`
 | `--use-conf=PATH` | Use an alternate project conf path
@@ -66,9 +66,10 @@ cuppa.run(
 
 Keys in `configure.conf` and in `default_options` use each flag's internal SCons destination name.
 Those names are mixed: some use underscores (`reports_link_style`, `toolchain_identity`), while others retain hyphens
-(`show-test-output`). Capture unfamiliar keys with `--save-conf` rather than converting the CLI
-spelling mechanically. Command-line flags still override saved or coded defaults when passed
-explicitly.
+(`show-test-output`). Prefer CLI names with `--remove-settings` (the same shapes `--save-conf` recorded);
+file keys also work when you are editing from `--show-conf`. Capture unfamiliar keys with `--save-conf`
+rather than converting the CLI spelling mechanically. Command-line flags still override saved or coded
+defaults when passed explicitly.
 
 The build transcript is one of those choices. `--terse-output` stores
 `terse_output = True`; `--normal-output` stores `False`. The command line

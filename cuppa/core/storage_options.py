@@ -57,47 +57,139 @@ Resolved = namedtuple( 'Resolved', [ 'path', 'source', 'origin' ] )
 
 def add_storage_options( add_option ):
 
-    add_option( '--build-root', type='string', nargs=1, action='store',
-                            dest='build_root',
-                            help="The root directory for build output. If not specified"
-                                 " then " +  default.build_root + " is used" )
+    add_option(
+            "--build-root",
+            type="string",
+            nargs=1,
+            action="store",
+            dest="build_root",
+            topics=( "storage", ),
+            topic_order=10,
+            help_spec={
+                    "prose": (
+                            "The root directory for build output, relative to "
+                            "the SConstruct root."
+                    ),
+                    "current": "_build",
+            },
+    )
 
-    add_option( '--artefacts-root', type='string', nargs=1, action='store',
-                            dest='artefacts_root',
-                            help="The root directory for generated reports and other"
-                                 " project artefacts outside the build tree. If not"
-                                 " specified then " + default.artefacts_root + " is used" )
+    add_option(
+            "--artefacts-root",
+            type="string",
+            nargs=1,
+            action="store",
+            dest="artefacts_root",
+            topics=( "storage", ),
+            topic_order=20,
+            help_spec={
+                    "prose": (
+                            "The root directory for generated reports and other "
+                            "project artefacts outside the build tree, relative "
+                            "to the SConstruct root."
+                    ),
+                    "current": "_artefacts",
+            },
+    )
 
-    add_option( '--artifacts-root', type='string', nargs=1, action='store',
-                            dest='artifacts_root',
-                            help="US spelling alias for --artefacts-root" )
+    add_option(
+            "--artifacts-root",
+            type="string",
+            nargs=1,
+            action="store",
+            dest="artifacts_root",
+            topics=( "storage", ),
+            topic_order=30,
+            help_spec={
+                    "prose": "US spelling alias for --artefacts-root.",
+            },
+    )
 
-    add_option( '--storage-root', type='string', nargs=1, action='store',
-                            dest='storage_root',
-                            help="The parent directory for the dependencies and downloads roots."
-                                 " If not specified then " + default.storage_root + " is used."
-                                 " Set this to a path inside your project, for example"
-                                 " --storage-root=_cuppa, to keep all storage with the project" )
+    add_option(
+            "--storage-root",
+            type="string",
+            nargs=1,
+            action="store",
+            dest="storage_root",
+            topics=( "storage", ),
+            topic_order=40,
+            help_spec={
+                    "prose": (
+                            "The parent directory for the dependencies and "
+                            "downloads roots. To keep all storage with the "
+                            "current project, set a relative path such as "
+                            "--storage-root=_cuppa."
+                    ),
+                    "current": "~/.cuppa",
+            },
+    )
 
-    add_option( '--dependencies-root', type='string', nargs=1, action='store',
-                            dest='dependencies_root',
-                            help="The root directory holding retrieved dependency trees ready to"
-                                 " build against. If not specified then <storage-root>/"
-                                 + default.dependencies + " is used" )
+    add_option(
+            "--dependencies-root",
+            type="string",
+            nargs=1,
+            action="store",
+            dest="dependencies_root",
+            topics=( "storage", ),
+            topic_order=50,
+            help_spec={
+                    "prose": (
+                            "The root directory holding retrieved dependency "
+                            "trees ready to build against."
+                    ),
+                    "derived_default": (
+                            "If not specified then <storage-root>/"
+                            + default.dependencies + " is used."
+                    ),
+                    "current": "~/.cuppa/dependencies",
+            },
+    )
 
-    add_option( '--downloads-root', type='string', nargs=1, action='store',
-                            dest='downloads_root',
-                            help="The root directory holding downloaded archives. If not"
-                                 " specified then <storage-root>/" + default.downloads
-                                 + " is used" )
+    add_option(
+            "--downloads-root",
+            type="string",
+            nargs=1,
+            action="store",
+            dest="downloads_root",
+            topics=( "storage", ),
+            topic_order=60,
+            help_spec={
+                    "prose": (
+                            "The root directory holding downloaded archives."
+                    ),
+                    "derived_default": (
+                            "If not specified then <storage-root>/"
+                            + default.downloads + " is used."
+                    ),
+                    "current": "~/.cuppa/downloads",
+            },
+    )
 
-    add_option( '--download-root', type='string', nargs=1, action='store',
-                            dest='download_root',
-                            help="Deprecated alias for --dependencies-root" )
+    add_option(
+            "--download-root",
+            type="string",
+            nargs=1,
+            action="store",
+            dest="download_root",
+            topics=( "storage", ),
+            topic_order=70,
+            help_spec={
+                    "prose": "Deprecated alias for --dependencies-root.",
+            },
+    )
 
-    add_option( '--cache-root', type='string', nargs=1, action='store',
-                            dest='cache_root',
-                            help="Deprecated alias for --downloads-root" )
+    add_option(
+            "--cache-root",
+            type="string",
+            nargs=1,
+            action="store",
+            dest="cache_root",
+            topics=( "storage", ),
+            topic_order=80,
+            help_spec={
+                    "prose": "Deprecated alias for --downloads-root.",
+            },
+    )
 
 
 

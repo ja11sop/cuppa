@@ -30,38 +30,176 @@ class Boost(object):
 
     @classmethod
     def add_options( cls, add_option ):
-        add_option( '--boost-latest', dest='boost-latest', action='store_true',
-                    help='Override a pinned --boost-version= or force a fresh boost.org check '
-                         'when online (skips stored boost_latest_version). Unpinned Boost '
-                         '(default_dependencies boost with no version) already resolves latest '
-                         'on use — stored value, then online check, then compiled-in default.' )
+        add_option(
+                "--boost-latest",
+                dest="boost-latest",
+                action="store_true",
+                topics=( "boost", ),
+                topic_order=10,
+                help_spec={
+                        "prose": (
+                                "Override a pinned --boost-version= or force a "
+                                "fresh boost.org check when online (skips "
+                                "stored boost_latest_version). Unpinned Boost "
+                                "(default_dependencies boost with no version) "
+                                "already resolves latest on use — stored "
+                                "value, then online check, then compiled-in "
+                                "default. Does not apply with --boost-home or "
+                                "--boost-location."
+                        ),
+                        "related": (
+                                {
+                                        "flag": "--boost-version",
+                                        "blurb": "Pin a specific Boost release.",
+                                },
+                        ),
+                },
+        )
 
-        add_option( '--boost-version', dest='boost-version', type='string', nargs=1, action='store',
-                    help='Boost Version to build against' )
+        add_option(
+                "--boost-version",
+                dest="boost-version",
+                type="string",
+                nargs=1,
+                action="store",
+                metavar="VERSION",
+                topics=( "boost", ),
+                topic_order=20,
+                help_spec={
+                        "prose": (
+                                "Boost version to build against. When set, "
+                                "Cuppa does not scrape boost.org or update "
+                                "boost_latest_version unless --boost-latest "
+                                "also overrides the pin."
+                        ),
+                        "examples": ( "--boost-version=1.86.0", ),
+                        "related": (
+                                {
+                                        "flag": "--boost-latest",
+                                        "blurb": (
+                                                "Override this pin or force a "
+                                                "fresh latest check."
+                                        ),
+                                },
+                        ),
+                },
+        )
 
-        add_option( '--boost-home', dest='boost-home', type='string', nargs=1, action='store',
-                    help='The location of the boost source code' )
+        add_option(
+                "--boost-home",
+                dest="boost-home",
+                type="string",
+                nargs=1,
+                action="store",
+                metavar="PATH",
+                topics=( "boost", ),
+                topic_order=30,
+                help_spec={
+                        "prose": (
+                                "Use an existing Boost source tree at PATH "
+                                "instead of downloading an extract."
+                        ),
+                        "related": (
+                                {
+                                        "flag": "--boost-location",
+                                        "blurb": (
+                                                "Alternate location override "
+                                                "for the Boost source tree."
+                                        ),
+                                },
+                        ),
+                },
+        )
 
-        add_option( '--boost-location', dest='boost-location', type='string', nargs=1, action='store',
-                    help='The location of the boost source code' )
+        add_option(
+                "--boost-location",
+                dest="boost-location",
+                type="string",
+                nargs=1,
+                action="store",
+                metavar="PATH",
+                topics=( "boost", ),
+                topic_order=40,
+                help_spec={
+                        "prose": (
+                                "Override the Boost source location (same role "
+                                "as --boost-home for pinning an on-disk tree)."
+                        ),
+                        "related": (
+                                {
+                                        "flag": "--boost-home",
+                                        "blurb": (
+                                                "Use an existing Boost source "
+                                                "tree at PATH."
+                                        ),
+                                },
+                        ),
+                },
+        )
 
-        add_option( '--boost-build-always', dest='boost-build-always', action='store_true',
-                    help="Pass this if your boost source may change (for example you are patching it)"
-                         " and you want boost build to be executed each time the library is asked for" )
+        add_option(
+                "--boost-build-always",
+                dest="boost-build-always",
+                action="store_true",
+                topics=( "boost", ),
+                topic_order=50,
+                help_spec={
+                        "prose": (
+                                "Re-run Boost.Build whenever a Boost library "
+                                "is requested (for example when you are "
+                                "patching the source tree)."
+                        ),
+                },
+        )
 
-        add_option( '--boost-verbose-build', dest='boost-verbose-build', action='store_true',
-                    help="Pass this option if you wish to see the command-line output of boost build" )
+        add_option(
+                "--boost-verbose-build",
+                dest="boost-verbose-build",
+                action="store_true",
+                topics=( "boost", ),
+                topic_order=60,
+                help_spec={
+                        "prose": "Show Boost.Build command-line output.",
+                },
+        )
 
-        add_option( '--boost-verbose-config', dest='boost-verbose-config', action='store_true',
-                    help="Pass this option if you wish to see the configuration output of boost build" )
+        add_option(
+                "--boost-verbose-config",
+                dest="boost-verbose-config",
+                action="store_true",
+                topics=( "boost", ),
+                topic_order=70,
+                help_spec={
+                        "prose": "Show Boost.Build configuration output.",
+                },
+        )
 
-        add_option( '--boost-patched', dest='boost-patched', action='store_true',
-                    help="Use the patched Boost source tree (patched/ instead of clean/ under the "
-                         "extract). Affects build, --remove-dependencies, and --purge-dependencies "
-                         "selection." )
+        add_option(
+                "--boost-patched",
+                dest="boost-patched",
+                action="store_true",
+                topics=( "boost", ),
+                topic_order=80,
+                help_spec={
+                        "prose": (
+                                "Use the patched Boost source tree (patched/ "
+                                "instead of clean/ under the extract). Affects "
+                                "build, --remove-dependencies, and "
+                                "--purge-dependencies selection."
+                        ),
+                },
+        )
 
-        add_option( '--boost-patch-boost-test', dest='boost-patch-boost-test', action='store_true',
-                    help="Deprecated alias of --boost-patched" )
+        add_option(
+                "--boost-patch-boost-test",
+                dest="boost-patch-boost-test",
+                action="store_true",
+                topics=( "boost", ),
+                topic_order=90,
+                help_spec={
+                        "prose": "Deprecated alias for --boost-patched.",
+                },
+        )
 
 
 

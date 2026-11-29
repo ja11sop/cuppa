@@ -300,6 +300,14 @@ def main():
             argv_wants_info,
             report_info,
     )
+    from cuppa.core.help_topics import (
+            argv_for_sconstruct_help,
+            argv_wants_scons_flat_help,
+            help_needs_sconstruct,
+            parse_help_argv,
+            render_help_request,
+            write_scons_help_discoverability_trailer,
+    )
     args = sys.argv[1:]
     if argv_wants_info( args ):
         report_info(
@@ -307,7 +315,22 @@ def main():
                 list_format=argv_list_format( args ),
         )
         sys.exit( 0 )
-    sys.exit( run_scons( args ) )
+    help_request = parse_help_argv( args )
+    if help_request is not None:
+        kind, payload = help_request
+        # Index, ``project``, and bare-word tokens that may be tip dependency
+        # topics need the SConstruct — fall through with -D; construct.run
+        # registers tip deps, re-resolves the request, then exits.
+        if help_needs_sconstruct( kind, payload ):
+            args = argv_for_sconstruct_help( args, help_request )
+            sys.argv = [ sys.argv[0] ] + args
+            sys.exit( run_scons( args ) )
+        sys.exit( render_help_request( kind, payload ) )
+    code = run_scons( args )
+    # Piggyback on SCons' flat dump: coloured pointer to structured help.
+    if argv_wants_scons_flat_help( args ):
+        write_scons_help_discoverability_trailer()
+    sys.exit( code )
 
 
 if __name__ == "__main__":

@@ -5,6 +5,15 @@ Dependency options come from two sources. Cuppa registers global develop/locatio
 each dependency declared by the project can register options under its own name. Therefore this
 page documents the patterns; `cuppa -D -h` shows the concrete names available in your project.
 
+TIP: Terminal topic help:
+`cuppa help develop` (global develop / location policy),
+`cuppa help packages` / `cuppa help cascade` (publish and cascade),
+`cuppa help boost` or `cuppa help plugins` (bundled dependency plugins),
+and — after tip load — `cuppa help project-dependencies` or
+`cuppa help <name>` for tip-constructed location / package flags
+(for example `fmtlib_fmt`). Hub map:
+xref:cli-reference.adoc#cli-help-topic-map[CLI reference — Detailed reference].
+
 == Selecting develop copies
 
 [cols="3,4"]

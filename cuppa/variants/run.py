@@ -1,5 +1,4 @@
-
-#          Copyright Jamie Allsop 2019-2019
+#          Copyright Jamie Allsop 2019-2026
 # Distributed under the Boost Software License, Version 1.0.
 #    (See accompanying file LICENSE_1_0.txt or copy at
 #          http://www.boost.org/LICENSE_1_0.txt)
@@ -19,8 +18,15 @@ class Run:
     @classmethod
     def add_options( cls, add_option ):
         add_option(
-                '--run', dest=cls.name(), action='store_true',
-                help='Execute the specified command' )
+                "--run",
+                dest=cls.name(),
+                action="store_true",
+                topics=( "build", ),
+                topic_order=60,
+                help_spec={
+                        "prose": "Execute outputs created by Run().",
+                },
+        )
 
 
     @classmethod
@@ -39,8 +45,18 @@ class ForceRun:
     @classmethod
     def add_options( cls, add_option ):
         add_option(
-                '--force-run', dest=cls.name(), action='store_true',
-                help='Execute any build outputs created using the Run() method even if they do not need to be run' )
+                "--force-run",
+                dest=cls.name(),
+                action="store_true",
+                topics=( "build", ),
+                topic_order=70,
+                help_spec={
+                        "prose": (
+                                "Execute Run() outputs even when they are "
+                                "current."
+                        ),
+                },
+        )
 
 
     @classmethod

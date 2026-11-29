@@ -48,8 +48,69 @@ their own options, so the authoritative list is project-specific. Running `cuppa
 `cuppa --help` outside a project tree, or from a nested directory without `-D`, shows only
 SCons-native options.
 
+For a **structured** path that does not need `-D`, prefer Cuppa flag style (same
+family as `--info` / `--show-conf`):
+
+[source,sh]
+----
+cuppa --help-topic=
+cuppa --help-topic=build
+cuppa --help-topic=configure
+cuppa --help-topic=develop
+cuppa --help-topic=--save-conf
+cuppa --help-topic=output
+cuppa -D --help-topic=project
+----
+
+Bare `cuppa help` / `--help-topic=` print the **index**, then show how to dig
+in with `cuppa help {TOPIC|FLAG}` or `cuppa --help-topic={TOPIC|FLAG}`. When an
+SConstruct is findable the index loads it with `-D` (then exit, no build) so tip
+`cuppa.add_option` counts and tip-constructed package topics are honest.
+Outside a project tree the early catalog is used and the `project` node is
+omitted.
+
+Paging is **opt-in**: pass `--pager` or set `CUPPA_HELP_PAGER` (to `1` /
+`less`, or a custom command) on an interactive TTY to page through
+`less -FRX` (quit if the body fits one screen; ANSI colour kept).
+`--no-pager` forces a plain dump even when the env var is set. Near-miss
+topic or flag names auto-resolve when the match is unique; otherwise the
+unknown report lists ranked `Did you mean` suggestions.
+
+The index nests:
+
+* `all` — every non-tip catalog flag (**excludes** tip `project`)
+  **├** `core` — Cuppa family topics (`build`, `scons`, `configure`,
+  `storage`, `develop`, `output`, `dependencies`, `packages`, `cascade`,
+  `toolchains`, `cxx-modules`, `cxx-profiles`, `reports`)
+  **└** `plugins` — named dependency / profile / method plugin topics
+  (`boost`, auto-tagged location/package names such as `quince`, ...)
+* `project` — tip-side flag **count** (sibling of `all`)
+  **├** `project-local` — tip `cuppa.add_option` flags (when any)
+  **└** `project-dependencies` — tip-constructed location / package
+  dependency topics (for example `baa`, `fmtlib_fmt` — `cuppa help <name>`)
+
+`cuppa help core`, `cuppa help plugins`, and `cuppa help all` dump the matching
+flag unions without needing the tip. Curated SCons flags (for example `-Q`,
+`-c`) live under `scons` and multi-home into `output` / `build` where useful.
+
+`cuppa help project` / `--help-topic=project` use the same `-D` load path,
+dump tip-local ∪ tip-dependency flags, and exit. Dig into
+`project-local` or `project-dependencies` (or a named tip dep) for a narrower
+dump. Without `help_spec=` you still get the flat `help=` one-liner; pass
+`help_spec=` / `topics=` to enrich chrome — see
+xref:extending.adoc#structured-cli-help[Structured CLI help for options].
+Location and GitLab package factories auto-tag `topics=(<name>,)`.
+
+Single-option help shows related global/project twins when they exist (for
+example `--save-conf` / `--save-global-conf`). Deprecated and alternate
+spellings fold under the canonical flag. Output uses Cuppa console report
+chrome (info `[help]:` chip + tree), not SCons' stock help formatter.
+Which Antora CLI child page owns the narrative for each topic is tabulated
+under <<cli-help-topic-map>>. Plan:
+https://github.com/ja11sop/cuppa/blob/master/design/plans/cli-help-topics.md[cli-help-topics].
+
 Running the following command from anywhere in a Cuppa project tree will correctly load the project
-and print its Cuppa options:
+and print SCons' **full** flat dump of registered options:
 
 [source,sh]
 ----
@@ -57,7 +118,9 @@ cuppa -D -h
 ----
 
 The `-D` option finds the top-level `SConstruct` and evaluates the project before `-h` prints its
-registered help.
+registered help. Cuppa then appends a short coloured pointer to `cuppa help` /
+`cuppa help {TOPIC|FLAG}` so the flat dump still discovers structured help.
+`cuppa --info` (text mode) prints the same pointer under the version line.
 
 == Common use cases
 
@@ -161,38 +224,50 @@ Use `--verbosity=exception` when an exception occurs while reading the project; 
 output-control and environment-propagation tables are on
 xref:cli/output-and-environment.adoc[Output and environment].
 
+[[cli-help-topic-map]]
 == Detailed reference
 
-[cols="2,3,4"]
+Antora CLI child pages group operator concerns; terminal topic ids are the
+finer `cuppa help` / `--help-topic=` keys (not page-stem renames). Each child
+page points back at the matching topics.
+
+[cols="2,2,3,4"]
 |===
-| Concern | Page | Covers
+| Concern | Page | Terminal topics | Covers
 
 | Building
 | xref:cli/building.adoc[Building]
+| `build`, `scons`
 | Cuppa build selectors, useful SCons options, test/run actions, and project generation
 
 | Output and subprocesses
 | xref:cli/output-and-environment.adoc[Output and environment]
+| `output`
 | Console modes, verbosity, the ``cuppa`` wrapper / ``--cuppa-mode``, test runners, deciders, shell environment, and process execution
 
 | Roots and persistence
 | xref:cli/storage-and-configuration.adoc[Storage and configuration]
+| `storage`, `configure`
 | Build/artefact/storage roots, aliases, configuration precedence, and save/update operations
 
 | Inspection and removal
 | xref:cli/inspect-and-maintain.adoc[Inspect and maintain]
+| `storage`, `dependencies`, `develop`, `cascade`
 | Listings, formats, scopes, clean/remove/purge/wipe distinctions, selectors, and dry runs
 
 | Dependencies
 | xref:cli/dependencies-and-develop.adoc[Dependencies and develop]
+| `develop`, `packages`, `cascade`, `boost` (+ `plugins` / tip `project-dependencies`)
 | Develop working copies, branch matching, dynamic location/package flags, Boost, and publishing
 
 | Toolchains and language features
 | xref:cli/toolchains-and-features.adoc[Toolchains and features]
+| `toolchains`, `cxx-modules`, `cxx-profiles`
 | Selection, fetched toolchains, dialects, Clang stdlib, modules, Profiles, and error limits
 
 | Reports
 | xref:cli/reports.adoc[Reports]
+| `reports` (+ `cxx-profiles` for Profiles report flags)
 | HTML source links, remote providers, Profiles report output/context, and persistence keys
 |===
 

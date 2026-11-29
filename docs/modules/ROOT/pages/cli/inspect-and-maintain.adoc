@@ -5,6 +5,12 @@ Inspection and maintenance actions replace the normal build. They resolve the sa
 toolchain, variant, and dependency selection, then report or change the corresponding on-disk
 state.
 
+TIP: Terminal topic help spans several topics on this page:
+`cuppa help storage` (builds), `cuppa help dependencies` (dependency inventory /
+reclaim), `cuppa help develop` (develop copies), `cuppa help cascade`
+(publisher forest). Hub map:
+xref:cli-reference.adoc#cli-help-topic-map[CLI reference — Detailed reference].
+
 Start with a listing and add `-Q` so SCons framing does not obscure the inventory:
 
 [source,sh]

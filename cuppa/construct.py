@@ -200,29 +200,36 @@ class Construct(object):
         cuppa.modules.registration.add_options( self.project_generators_key )
         cuppa.modules.registration.add_options( self.methods_key )
 
+        # Route through Cuppa's add_option so topics=/help_spec never reach
+        # SCons AddOption (invalid keyword arguments). Tip-declared location /
+        # package factories use add_tip_dependency_option so their topics nest
+        # under ``project`` rather than ``plugins``.
+        add_option = cuppa.core.options.add_option
+        tip_dep_add_option = cuppa.core.options.add_tip_dependency_option
+
         for method_plugin in iter_entry_points( group='cuppa.method.plugins', name=None ):
             try:
-                method_plugin.load().add_options( SCons.Script.AddOption )
+                method_plugin.load().add_options( add_option )
             except AttributeError:
                 pass
 
         if profiles:
             for profile in profiles:
-                profile.add_options( SCons.Script.AddOption )
+                profile.add_options( add_option )
 
         for profile_plugin in iter_entry_points( group='cuppa.profile.plugins', name=None ):
             try:
-                profile_plugin.load().add_options( SCons.Script.AddOption )
+                profile_plugin.load().add_options( add_option )
             except AttributeError:
                 pass
 
         if dependencies:
             for dependency in dependencies:
-                dependency.add_options( SCons.Script.AddOption )
+                dependency.add_options( tip_dep_add_option )
 
         for dependency_plugin in iter_entry_points( group='cuppa.dependency.plugins', name=None ):
             try:
-                dependency_plugin.load().add_options( SCons.Script.AddOption )
+                dependency_plugin.load().add_options( tip_dep_add_option )
             except AttributeError:
                 pass
 
@@ -1449,6 +1456,60 @@ class Construct(object):
             ) )
 
 
+def register_tip_dependency_options_for_help( **kwargs ):
+    """Register tip ``dependencies=`` / plugin CLI options for structured help.
+
+    ``cuppa.run`` exits for the topic index / ``project`` before
+    :class:`Construct` runs, so tip location/package factories would otherwise
+    never call ``add_options``. Mirror the Construct registration path lightly
+    (no configure, no build).
+    """
+    from cuppa.core.run_list_names import coalesce_aliased_run_list
+
+    tip_dep_add_option = cuppa.core.options.add_tip_dependency_option
+    dependencies = coalesce_aliased_run_list(
+            kwargs.get( "import_dependencies" ),
+            kwargs.get( "dependencies" ),
+            "import_dependencies",
+            "dependencies",
+    )
+    if dependencies:
+        for dependency in dependencies:
+            try:
+                dependency.add_options( tip_dep_add_option )
+            except AttributeError:
+                pass
+
+    for dependency_plugin in iter_entry_points(
+            group="cuppa.dependency.plugins", name=None
+    ):
+        try:
+            dependency_plugin.load().add_options( tip_dep_add_option )
+        except AttributeError:
+            pass
+
+
 def run( *args, **kwargs ):
+    # Tip ``cuppa.add_option`` calls in the SConstruct above have already run.
+    # Structured help that needs those flags (bare ``cuppa help`` index /
+    # ``--help-topic=project``) exits here before Construct starts a build —
+    # but tip ``dependencies=`` options are registered inside Construct, so
+    # register them here first for an honest index nest under ``project``.
+    import sys
+    from cuppa.core import help_topics
+    request = help_topics.parse_help_argv( sys.argv[1:] )
+    if (
+            request is not None
+            and help_topics.help_needs_sconstruct( request[0], request[1] )
+    ):
+        help_topics.ensure_cuppa_option_catalog()
+        register_tip_dependency_options_for_help( **kwargs )
+        help_topics.note_tip_help_context()
+        # Re-parse after tip deps register: ``cuppa help fmtlib_fmt`` starts as
+        # an unknown bare-word "option", then becomes a known tip topic.
+        request = help_topics.parse_help_argv( sys.argv[1:] ) or request
+        raise SystemExit(
+                help_topics.render_help_request( request[0], request[1] )
+        )
     Construct( *args, **kwargs )
 
