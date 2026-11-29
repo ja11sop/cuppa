@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.16.0] - unreleased
+
+### Added
+
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
 ## [1.15.0] - 2026-11-29
 
 ### Added
@@ -60,7 +74,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   render as ``--parallel{=N}``; example leaves that only repeat the bare
   flag are omitted. Bare ``cuppa --help`` / ``-h`` still use SCons' flat
   dump after ``-D`` (discoverability trailer only — not a TOC takeover).
-  Plan: ``design/plans/cli-help-topics.md``.
+  Plan: ``design/archive/cli-help-topics.md``.
 
 - ``StagePackageLibraries`` / ``CollectPackageLibraries`` copy Cuppa package
   shared libraries next to tip programs (sibling ``lib/``; Windows: beside the
@@ -72,7 +86,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   those flags). Disable with ``stage_package_libraries=False`` (or
   ``env['stage_package_libraries'] = False``). Absolute dependency-cache RPATH
   stays out of policy; construction ``ENV`` injection for ``--test`` /
-  ``--run`` is unchanged. Plan: ``design/plans/package-runtime-deploy.md``.
+  ``--run`` is unchanged. Plan: ``design/archive/package-runtime-deploy.md``.
 
 ### Changed
 
@@ -85,7 +99,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   terse + multi-job spurious-rebuild class and point at SCons
   ``--implicit-cache`` / ``--implicit-deps-changed`` as optional tools
   (forwarded; not default-on). Plan:
-  ``design/plans/parallel-scons-large-graph-rebuilds.md``.
+  ``design/archive/parallel-scons-large-graph-rebuilds.md``.
 
 ### Fixed
 
@@ -93,7 +107,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   C++ include graphs: skip the terse up-to-date ``is_up_to_date()`` lookahead
   when SCons ``num_jobs > 1`` (serial ``-j1`` keeps it for the first progress
   percent). Tip soak: repeated ``--parallel=2`` / bare ``--parallel`` stay
-  clean. Plan: ``design/plans/parallel-scons-large-graph-rebuilds.md``.
+  clean. Plan: ``design/archive/parallel-scons-large-graph-rebuilds.md``.
 
 
 - Consume pkg-config for a GitLab package now searches the traveling
@@ -127,7 +141,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   process exit. Interactive owned-TTY UX is unchanged when the outer
   console is a TTY. The launcher also sets ``PYTHONUNBUFFERED=1`` on the
   SCons child (same as cascade nests). Plan:
-  ``design/plans/ci-console-progress.md``.
+  ``design/archive/ci-console-progress.md``.
 
 ## [1.14.2] - 2026-11-14
 
@@ -166,7 +180,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   spuriously rebuild heavy C++ translation units on very large include graphs
   even when sources are unchanged; Antora NOTE + TIP on
   ``cli/building.adoc``. Plan:
-  ``design/plans/parallel-scons-large-graph-rebuilds.md``.
+  ``design/archive/parallel-scons-large-graph-rebuilds.md``.
 
 ### Fixed
 
@@ -2947,6 +2961,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Baseline release on `master` before the modules work landed.
 Detailed notes for 1.1.x and earlier were not maintained in this file; start recording notable changes here from 1.2.0 onward.
 
+[1.16.0]: https://github.com/ja11sop/cuppa/compare/v1.15.0...HEAD
 [1.15.0]: https://github.com/ja11sop/cuppa/compare/v1.14.2...v1.15.0
 [1.14.2]: https://github.com/ja11sop/cuppa/compare/v1.14.1...v1.14.2
 [1.14.1]: https://github.com/ja11sop/cuppa/compare/v1.14.0...v1.14.1

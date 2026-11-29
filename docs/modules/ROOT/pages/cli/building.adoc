@@ -40,7 +40,7 @@ together with `num_jobs ≥ 2` (`--parallel` / `-j`) **spuriously rebuild** heav
 translation units (terse called `Node.is_up_to_date()` on the whole action set
 before parallel decide). That lookahead is skipped under `-j` as of this
 release; serial `-j1` still uses it for the first progress percent. Design:
-https://github.com/ja11sop/cuppa/blob/master/design/plans/parallel-scons-large-graph-rebuilds.md[parallel-scons-large-graph-rebuilds].
+https://github.com/ja11sop/cuppa/blob/master/design/archive/parallel-scons-large-graph-rebuilds.md[parallel-scons-large-graph-rebuilds].
 
 TIP: SCons **`--implicit-cache`** / **`--implicit-deps-changed`** remain available
 on the `cuppa` line (forwarded; no Cuppa duplicate) for other incremental-scan

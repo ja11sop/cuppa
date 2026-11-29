@@ -15,22 +15,39 @@ When code and this roadmap disagree on *current* behaviour, **code and the Antor
 
 ---
 
-## 1.15.0 cycle focus (open)
+## 1.16.0 cycle focus (open)
 
-Minor cycle after **1.14.2**. Restore durable console progress for CI /
-non-interactive consumers (pipe capture) without undoing interactive TTY UX;
-also carry topic help / shareable Antora supplemental UI and longer-running
-candidates as capacity allows.
+Minor cycle after **1.15.0**. Internal/side fixture actions and shareable
+Antora supplemental UI are the near-term candidates; CMake Option E and
+longer-running deferred items stay on the backlog as capacity allows.
+
+| Area | Status in 1.16.0 |
+|------|------------------|
+| Internal / side actions (fixture graph) | **Candidate** — nodes pulled only by `Requires`/`Depends`, not `NotifyProgress`/`Finished`; keep `Run`/`Command` progress semantics — [`internal-side-actions.md`](design/plans/internal-side-actions.md) |
+| Shareable Antora supplemental UI repo | **Candidate** — extract candy for multi-repo reuse; Cuppa keeps themes — [`antora-supplemental-ui-repo.md`](design/plans/antora-supplemental-ui-repo.md) |
+| GitLab CMake staging / drive CMake | **Carry-forward** — Option E inplace + publish-cli: [`cmake-drive-and-package-staging.md`](design/plans/cmake-drive-and-package-staging.md) |
+| Boost package identity (`-patched` / `-clean`) | **Deferred** — [`boost-updates.md`](design/plans/boost-updates.md) |
+| Sconscript dynamic `Import(name)` / MSVC `/Fd` under `--parallel` | **Deferred** |
+
+---
+
+## 1.15.0 cycle focus (shipped 2026-11-29)
+
+Minor cycle after **1.14.2**. Durable CI console progress, pkg-config search
+path for package deps, package runtime stage/collect, structured `cuppa help`
+/ `--help-topic=`, and the terse+`-j` spurious-rebuild fix; design plans under
+`design/archive/`. Internal/side actions and supplemental-ui extract carried
+to **1.16.0**.
 
 | Area | Status in 1.15.0 |
 |------|------------------|
-| CI / non-interactive console progress | **Done** (unreleased) — durable transcript on the pipe when `CUPPA_STDOUT_IS_TTY=0`; no `/dev/tty` sticky; launcher flush; interactive UX unchanged — [`ci-console-progress.md`](design/plans/ci-console-progress.md) |
-| Pkg-config search path for package deps | **Done** (unreleased) — compose `--with-path` from the traveling closure; Antora `pkg_config_dir` vs `use_libs` — [#411](https://github.com/ja11sop/cuppa/pull/411) — [`pkgconfig-dependency-search-path.md`](design/plans/pkgconfig-dependency-search-path.md) |
-| Package runtime stage / collect | **Done** (unreleased) — `StagePackageLibraries` / `CollectPackageLibraries` (copy) + default-on `env.Build` (`stage_package_libraries=False` to disable); tip binaries run outside Cuppa `ENV` / in images — [#413](https://github.com/ja11sop/cuppa/pull/413) — [`package-runtime-deploy.md`](design/plans/package-runtime-deploy.md) |
-| Topic / group / single-option `--help` | **Done** (unreleased) — additive `cuppa help` / `--help-topic=` (macros, tip nest, Antora map, opt-in pager, fuzzy); bare `--help` stays SCons dump + trailer — [`cli-help-topics.md`](design/plans/cli-help-topics.md) |
-| Shareable Antora supplemental UI repo | **Candidate** — extract candy for multi-repo reuse; Cuppa keeps themes — [`antora-supplemental-ui-repo.md`](design/plans/antora-supplemental-ui-repo.md) |
-| Internal / side actions (fixture graph) | **Candidate** — nodes pulled only by `Requires`/`Depends`, not `NotifyProgress`/`Finished`; keep `Run`/`Command` progress semantics — [`internal-side-actions.md`](design/plans/internal-side-actions.md) |
-| SCons `-j` spurious rebuilds on large C++ graphs | **Done** (unreleased) — skip terse `is_up_to_date` lookahead when `num_jobs > 1` — [#415](https://github.com/ja11sop/cuppa/pull/415) — [`parallel-scons-large-graph-rebuilds.md`](design/plans/parallel-scons-large-graph-rebuilds.md) |
+| CI / non-interactive console progress | **Shipped** — durable transcript on the pipe when `CUPPA_STDOUT_IS_TTY=0`; no `/dev/tty` sticky; launcher flush; interactive UX unchanged — [`ci-console-progress.md`](design/archive/ci-console-progress.md) |
+| Pkg-config search path for package deps | **Shipped** — compose `--with-path` from the traveling closure; Antora `pkg_config_dir` vs `use_libs` — [#411](https://github.com/ja11sop/cuppa/pull/411) — [`pkgconfig-dependency-search-path.md`](design/archive/pkgconfig-dependency-search-path.md) |
+| Package runtime stage / collect | **Shipped** — `StagePackageLibraries` / `CollectPackageLibraries` (copy) + default-on `env.Build` (`stage_package_libraries=False` to disable) — [#413](https://github.com/ja11sop/cuppa/pull/413) — [`package-runtime-deploy.md`](design/archive/package-runtime-deploy.md) |
+| Topic / group / single-option `--help` | **Shipped** — additive `cuppa help` / `--help-topic=` (macros, tip nest, Antora map, opt-in pager, fuzzy); bare `--help` stays SCons dump + trailer — [#416](https://github.com/ja11sop/cuppa/pull/416) — [`cli-help-topics.md`](design/archive/cli-help-topics.md) |
+| SCons `-j` spurious rebuilds on large C++ graphs | **Shipped** — skip terse `is_up_to_date` lookahead when `num_jobs > 1` — [#415](https://github.com/ja11sop/cuppa/pull/415) — [`parallel-scons-large-graph-rebuilds.md`](design/archive/parallel-scons-large-graph-rebuilds.md) |
+| Shareable Antora supplemental UI repo | **Proposal** (carry-forward) → **1.16.0** — [`antora-supplemental-ui-repo.md`](design/plans/antora-supplemental-ui-repo.md) |
+| Internal / side actions (fixture graph) | **Proposal** (carry-forward) → **1.16.0** — [`internal-side-actions.md`](design/plans/internal-side-actions.md) |
 | GitLab CMake staging / drive CMake | **Carry-forward** — Option E inplace + publish-cli: [`cmake-drive-and-package-staging.md`](design/plans/cmake-drive-and-package-staging.md) |
 | Boost package identity (`-patched` / `-clean`) | **Deferred** — [`boost-updates.md`](design/plans/boost-updates.md) |
 | Sconscript dynamic `Import(name)` / MSVC `/Fd` under `--parallel` | **Deferred** |
@@ -48,9 +65,9 @@ to **1.15.0**.
 |------|------------------|
 | `--show-global-conf` | **Shipped** — [#407](https://github.com/ja11sop/cuppa/pull/407); inspect `~/.cuppaconfig` alone (pair with `--show-conf`) — [`show-global-conf.md`](design/archive/show-global-conf.md) |
 | Conf-show labels for `gitlab_package_latest_*` | **Shipped** — [#407](https://github.com/ja11sop/cuppa/pull/407); display-only mapping under the equivalent `cuppa -D` line; remember-time label sidecar — [`show-conf-latest-labels.md`](design/archive/show-conf-latest-labels.md) |
-| Topic / group / single-option `--help` | **Carry-forward** → **1.15.0** — [`cli-help-topics.md`](design/plans/cli-help-topics.md) |
+| Topic / group / single-option `--help` | **Shipped in 1.15.0** — [`cli-help-topics.md`](design/archive/cli-help-topics.md) |
 | Shareable Antora supplemental UI repo | **Carry-forward** → **1.15.0** — [`antora-supplemental-ui-repo.md`](design/plans/antora-supplemental-ui-repo.md) |
-| SCons `-j` spurious rebuilds on large C++ graphs | **Carry-forward** (documented) — mitigation TBD — [`parallel-scons-large-graph-rebuilds.md`](design/plans/parallel-scons-large-graph-rebuilds.md) |
+| SCons `-j` spurious rebuilds on large C++ graphs | **Shipped in 1.15.0** — [`parallel-scons-large-graph-rebuilds.md`](design/archive/parallel-scons-large-graph-rebuilds.md) |
 | GitLab CMake staging / drive CMake | **Carry-forward** — Option E inplace + publish-cli: [`cmake-drive-and-package-staging.md`](design/plans/cmake-drive-and-package-staging.md) |
 | Boost package identity (`-patched` / `-clean`) | **Deferred** — [`boost-updates.md`](design/plans/boost-updates.md) |
 | Sconscript dynamic `Import(name)` / MSVC `/Fd` under `--parallel` | **Deferred** |
@@ -66,7 +83,7 @@ rebuilds on large graphs; design plan under `design/archive/`.
 | Area | Status in 1.14.1 |
 |------|------------------|
 | Terse test / Run keep-heartbeat | **Shipped** — [#405](https://github.com/ja11sop/cuppa/pull/405); sticky `running-test` / process captions no longer blank for the child lifetime — [`terse-test-keep-heartbeat.md`](design/archive/terse-test-keep-heartbeat.md) |
-| SCons `-j` spurious rebuilds on large C++ graphs | **Documented** (proposal) — Antora NOTE + TIP on `cli/building.adoc`; mitigation TBD — [`parallel-scons-large-graph-rebuilds.md`](design/plans/parallel-scons-large-graph-rebuilds.md) |
+| SCons `-j` spurious rebuilds on large C++ graphs | **Shipped in 1.15.0** — [#415](https://github.com/ja11sop/cuppa/pull/415) — [`parallel-scons-large-graph-rebuilds.md`](design/archive/parallel-scons-large-graph-rebuilds.md) |
 | GitLab CMake staging / drive CMake | **Carry-forward** — Option E inplace + publish-cli: [`cmake-drive-and-package-staging.md`](design/plans/cmake-drive-and-package-staging.md) |
 | Boost package identity (`-patched` / `-clean`) | **Deferred** — [`boost-updates.md`](design/plans/boost-updates.md) |
 | Sconscript dynamic `Import(name)` / MSVC `/Fd` under `--parallel` | **Deferred** |
@@ -706,8 +723,8 @@ Design: [`console-channels.md`](design/plans/console-channels.md) (channel map),
 | `console-terse-refresh-ledger` | Terse durable ``→ [refresh]`` for ``--refresh-downloads``; demote Stored / Downloading archive INFO under ``--terse-output`` | Low | **Shipped in 1.14.0** — [#397](https://github.com/ja11sop/cuppa/pull/397). Durable after re-download completes; force stays force. [`terse-refresh-ledger.md`](design/archive/terse-refresh-ledger.md) |
 | `console-terse-action-tally` | Closing terse checkpoints can finish a few actions short of N/N (e.g. 2242/2245); nested parallel `[ok]` interleave is expected | Low | **Shipped in 1.14.0** — [#404](https://github.com/ja11sop/cuppa/pull/404). Remapped-executor orphans inflated `_total`; reuse register + reconcile; opt-in `CUPPA_TERSE_TALLY_DUMP`. Tip soak `2241/2241`. [`terse-action-tally-shortfall.md`](design/archive/terse-action-tally-shortfall.md) |
 | `console-terse-test-keep-heartbeat` | Long terse `Test` / `BuildTest` / `env.Run` children blank the sticky `[....]` for the whole spawn | Low | **Shipped in 1.14.1** — [#405](https://github.com/ja11sop/cuppa/pull/405). `keep_heartbeat` on test / Run `Popen2` (same as SPAWN / gcov). [`terse-test-keep-heartbeat.md`](design/archive/terse-test-keep-heartbeat.md) |
-| `console-ci-progress` | CI / non-interactive job logs see no durable Cuppa progress for long stretches (normal and terse); interactive TTY UX stays good | High | **Done** (unreleased) — when `CUPPA_STDOUT_IS_TTY=0`: no `/dev/tty` sticky, no substitute ephemeral lines, durable transcript on the pipe; launcher flushes each echo; `PYTHONUNBUFFERED=1` on SCons child. Tip soak confirmed. Not the same as per-action terse coalesce. [`ci-console-progress.md`](design/plans/ci-console-progress.md); follow-on to [`console-write-ownership.md`](design/archive/console-write-ownership.md) |
-| `parallel-scons-large-graph` | `--terse-output` + `num_jobs ≥ 2` spuriously rebuilt heavy C++ TUs (terse `is_up_to_date` lookahead before parallel decide) | Low | **Fixed** (unreleased) — skip lookahead when `num_jobs > 1`. [`parallel-scons-large-graph-rebuilds.md`](design/plans/parallel-scons-large-graph-rebuilds.md) |
+| `console-ci-progress` | CI / non-interactive job logs see no durable Cuppa progress for long stretches (normal and terse); interactive TTY UX stays good | High | **Shipped in 1.15.0** — when `CUPPA_STDOUT_IS_TTY=0`: no `/dev/tty` sticky, no substitute ephemeral lines, durable transcript on the pipe; launcher flushes each echo; `PYTHONUNBUFFERED=1` on SCons child. [`ci-console-progress.md`](design/archive/ci-console-progress.md); follow-on to [`console-write-ownership.md`](design/archive/console-write-ownership.md) |
+| `parallel-scons-large-graph` | `--terse-output` + `num_jobs ≥ 2` spuriously rebuilt heavy C++ TUs (terse `is_up_to_date` lookahead before parallel decide) | Low | **Shipped in 1.15.0** — skip lookahead when `num_jobs > 1`. [#415](https://github.com/ja11sop/cuppa/pull/415). [`parallel-scons-large-graph-rebuilds.md`](design/archive/parallel-scons-large-graph-rebuilds.md) |
 | `methods-internal-side-actions` | Fixture/setup nodes that must not join `NotifyProgress` / `Finished` Depends (docker start/wait/env); not an opt-out on `Run`/`Command` | Medium | **Proposal** — new env method (name TBD) via unwrapped builder; tips use `Requires(test, side)` + content-only `test_depends_on`. [`internal-side-actions.md`](design/plans/internal-side-actions.md) |
 | `cascade-tip-local-options` | Drop tip-only `cuppa.add_option` flags from nest argv (`--tip-local-flag`, …) | Medium | **Shipped in 1.13.0** [#373](https://github.com/ja11sop/cuppa/pull/373). [`cascade-tip-local-options.md`](design/archive/cascade-tip-local-options.md); optional `--cascade-local-options` allowlist is a follow-on |
 | `cascade-amend-package-manifest` | Cascade nests metadata-amend via tip `--amend-cascade-manifests` (DAG retar, no CMake) | Medium | **Shipped in 1.13.0** [#373](https://github.com/ja11sop/cuppa/pull/373). [`cascade-amend-package-manifest.md`](design/archive/cascade-amend-package-manifest.md); tip-only amend remains [`package-metadata-amend.md`](design/archive/package-metadata-amend.md) |
@@ -718,7 +735,7 @@ Design: [`console-channels.md`](design/plans/console-channels.md) (channel map),
 | `cli-info` | `cuppa --info`: package version without sconstruct / build | Medium | **Shipped in 1.12.0** [#350](https://github.com/ja11sop/cuppa/pull/350). [`cuppa-info.md`](design/archive/cuppa-info.md) |
 | `cli-show-global-conf` | `--show-global-conf`: conf-only inspect of `~/.cuppaconfig` (pair with `--show-conf` / other `*-global-conf` flags) | Low | **Shipped in 1.14.2** — [#407](https://github.com/ja11sop/cuppa/pull/407). Keep `--show-conf` as merged effective view; global-only equivalent CLI from the home file. [`show-global-conf.md`](design/archive/show-global-conf.md) |
 | `cli-show-conf-latest-labels` | Name `gitlab_package_latest_*` pins on conf show (display tree; label sidecar at remember time) | Low | **Shipped in 1.14.2** — [#407](https://github.com/ja11sop/cuppa/pull/407). Pin keys and equivalent CLI unchanged. [`show-conf-latest-labels.md`](design/archive/show-conf-latest-labels.md) |
-| `cli-help-topics` | Topic / group / single-option help; better chrome than a flat SCons `--help` dump | Medium | **Done** (unreleased) — additive `cuppa help` / `--help-topic=` (core/plugins/project nest, tip deps, Antora hub map, opt-in pager, fuzzy); bare `--help` stays SCons dump + discoverability trailer. Optional follow-on: shared runtime ↔ `help_spec` constraint table. [`cli-help-topics.md`](design/plans/cli-help-topics.md) |
+| `cli-help-topics` | Topic / group / single-option help; better chrome than a flat SCons `--help` dump | Medium | **Shipped in 1.15.0** — [#416](https://github.com/ja11sop/cuppa/pull/416). Additive `cuppa help` / `--help-topic=`; bare `--help` stays SCons dump + trailer. Optional follow-on: shared runtime ↔ `help_spec` constraint table. [`cli-help-topics.md`](design/archive/cli-help-topics.md) |
 | `parallel-job-count` | Optional `--parallel=N` (affinity + explicit job count); today’s workaround `--parallel --jobs=N` | Medium | **Shipped in 1.13.0** [#378](https://github.com/ja11sop/cuppa/pull/378) / [#298](https://github.com/ja11sop/cuppa/issues/298) (CMake/Ninja job-count earlier [#319](https://github.com/ja11sop/cuppa/pull/319)). Design: [`parallel-job-count.md`](design/archive/parallel-job-count.md). |
 | `console-native-output` | `--native-output`: enable toolchain native colour; passthrough spawn | Medium | **Shipped in 1.12.0** [#354](https://github.com/ja11sop/cuppa/pull/354). [`native-toolchain-output.md`](design/archive/native-toolchain-output.md) |
 | `console-terse-dep-locations` | Terse nested location maps for dependency/package trees (`<dependencies>/<fmt>/…`, shared `<variant>`) | Medium | **Shipped in 1.12.0** [#355](https://github.com/ja11sop/cuppa/pull/355). [`terse-dependency-locations.md`](design/archive/terse-dependency-locations.md) |

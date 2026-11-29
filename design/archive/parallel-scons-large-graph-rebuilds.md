@@ -1,9 +1,9 @@
 # Note: SCons `-j` can spuriously rebuild heavy C++ objects
 
-- **Status:** done
+- **Status:** shipped
 - **Related:** `cuppa/progress.py` `credit_terse_up_to_date_lookahead`; [#404](https://github.com/ja11sop/cuppa/pull/404); [#267](https://github.com/ja11sop/cuppa/issues/267) / [#269](https://github.com/ja11sop/cuppa/pull/269); ROADMAP `parallel-scons-large-graph`; Antora [`cli/building.adoc`](../../docs/modules/ROOT/pages/cli/building.adoc)
-- **Updated:** 2026-11-27
-- **Impact:** `patch`
+- **Updated:** 2026-11-29
+- **Impact:** `patch` — shipped in 1.15.0 — [#415](https://github.com/ja11sop/cuppa/pull/415)
 
 ## Observed
 
@@ -113,7 +113,7 @@ Root cause and fix below.
 
 [#267](https://github.com/ja11sop/cuppa/issues/267) / [#269](https://github.com/ja11sop/cuppa/pull/269)
 (and the determinism note in
-[`archive/gitlab-package-lib-groups.md`](../archive/gitlab-package-lib-groups.md))
+[`archive/gitlab-package-lib-groups.md`](gitlab-package-lib-groups.md))
 was another “files unchanged, SCons still rebuilds” loop. Root cause there was
 **Cuppa-owned nondeterminism of an explicit dependency list**: remainder Boost
 libs were appended by iterating a `set`, so `PYTHONHASHSEED` flipped

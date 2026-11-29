@@ -1,15 +1,14 @@
 # Note: stage shared package libs so consumer binaries run outside Cuppa ENV
 
-- **Status:** done
-- **Related:** [`archive/package-runtime-paths.md`](../archive/package-runtime-paths.md)
+- **Status:** shipped
+- **Related:** [`archive/package-runtime-paths.md`](package-runtime-paths.md)
   (construction `ENV` + publisher `$ORIGIN/../lib`; absolute cache RPATH out of
   policy); [`pkgconfig-dependency-search-path.md`](pkgconfig-dependency-search-path.md)
   (link/Requires closure); `cuppa/package_managers/runtime_paths.py`;
   Antora Using GitLab packages; ROADMAP `package-runtime-deploy`;
   [#413](https://github.com/ja11sop/cuppa/pull/413)
-- **Updated:** 2026-11-27
-- **Impact:** `minor` (`StagePackageLibraries` / `CollectPackageLibraries` +
-  default-on inside `env.Build` with disable flag) — shipped on master in #413
+- **Updated:** 2026-11-29
+- **Impact:** `minor` — shipped in 1.15.0 — [#413](https://github.com/ja11sop/cuppa/pull/413)
 
 ## Problem
 
