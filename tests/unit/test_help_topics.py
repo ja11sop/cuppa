@@ -872,7 +872,7 @@ def test_dependencies_topic_comes_from_colocated_help_spec():
     assert "--list-location={storage|publishers|develop|active}" in plain
     assert "--remove-dependencies=DEPENDENCY_LIST" in plain
     assert "--force-wipe-dependencies=TOKEN_LIST" in plain
-    assert "--refresh-downloads=NAMES" in plain
+    assert "--refresh-downloads{=NAMES}" in plain
     assert "refused with: --offline" in plain
     assert "refused with: --purge-dependencies or --purge-all-dependencies" in plain
     assert "example: --remove-dependencies=boost,fmt" in plain
@@ -1085,6 +1085,27 @@ def test_quiet_heartbeat_choice_union():
     assert "--quiet-heartbeat={pulse|spinner|off}" in plain
     assert "pulse (default)" in plain
     assert "STYLE" not in plain.split( "--quiet-heartbeat", 1 )[1][ :80 ]
+
+
+def test_optional_value_flag_braces_and_skips_redundant_examples():
+    help_topics.reset_help_catalog_state()
+    plain = strip_ansi( help_topics.format_option_help( "--parallel" ) )
+    heads = [
+            line for line in plain.splitlines()
+            if "--parallel" in line and (
+                    "├──" in line or "└──" in line
+            ) and "example:" not in line
+    ]
+    assert heads
+    assert any( "{=N}" in line for line in heads )
+    assert not any(
+            line.rstrip().endswith( "--parallel=N" ) for line in heads
+    )
+    assert "example: --parallel=4" in plain
+    # Bare-flag-only example leaves are omitted.
+    assert "example: --parallel" not in plain.replace(
+            "example: --parallel=4", ""
+    )
 
 
 def test_choice_help_blurbs_for_enums():

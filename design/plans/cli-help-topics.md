@@ -383,4 +383,5 @@ tree (exit 2).
 | Bare `--help` stays SCons + trailer | **Settled** — reopen only if soak shows need |
 | Pager / fuzzy match | **Done** — pager opt-in (`--pager` / `CUPPA_HELP_PAGER`); unique resolve + `Did you mean` |
 | Help polish: choice blurbs + parallel/jobs constraint wording | **Done** |
+| Optional-value flag chrome `{=META}`; drop redundant bare-flag examples | **Done** |
 | Shared runtime ↔ help_spec constraint table | Deferred optional follow-on |

@@ -353,15 +353,23 @@ def _styled_current_suffix( value: str ) -> str:
 
 
 def _styled_flag( record: dict, *, muted: bool = False ) -> str:
-    """``-s/--silent`` or ``--flag`` info/bold; required ``=``; green metavar/choices."""
+    """``-s/--silent`` or ``--flag`` info/bold; ``=META`` or optional ``{=META}``.
+
+    Required values use emphasised ``=`` + green metavar / choice union.
+    Optional values (``nargs='?'``) wrap ``=META`` in muted braces:
+    ``--parallel{=N}``.
+    """
     flag = _display_flag_spellings( record )
     choices = record.get( "choices" )
     meta = _display_metavar( record )
+    optional = bool( record.get( "value_optional" ) )
     if muted:
         if choices:
             return as_subdued(
                     "{}={{{}}}".format( flag, "|".join( str( c ) for c in choices ) )
             )
+        if meta and optional:
+            return as_subdued( "{}{{={}}}".format( flag, meta ) )
         if meta:
             return as_subdued( "{}={}".format( flag, meta ) )
         return as_subdued( flag )
@@ -372,7 +380,30 @@ def _styled_flag( record: dict, *, muted: bool = False ) -> str:
         return flag_part + as_emphasised( as_info( "=" ) ) + _styled_choice_union( choices )
     if not meta:
         return flag_part
-    return flag_part + as_emphasised( as_info( "=" ) ) + _as_success( meta )
+    equals_meta = as_emphasised( as_info( "=" ) ) + _as_success( meta )
+    if optional:
+        return flag_part + as_subdued( "{" ) + equals_meta + as_subdued( "}" )
+    return flag_part + equals_meta
+
+
+def _example_repeats_flag_only( example: str, record: dict ) -> bool:
+    """True when an example is only a bare spelling of this option (no value/args)."""
+    text = " ".join( str( example or "" ).split() )
+    if not text:
+        return True
+    flags = {
+            flag for flag in ( record.get( "flags" ) or () )
+            if isinstance( flag, str )
+    }
+    flags.update(
+            flag for flag in ( record.get( "alt_flags" ) or () )
+            if isinstance( flag, str )
+    )
+    flags.update(
+            flag for flag in ( record.get( "deprecated_flags" ) or () )
+            if isinstance( flag, str )
+    )
+    return text in flags
 
 
 def _alias_kind_and_target( record: dict ):
@@ -668,8 +699,16 @@ def _join_flag_list( flags ) -> str:
     return " or ".join( flags )
 
 
-def _leaves_from_structure( spec: dict ) -> list[tuple[str, str]]:
-    """``requires`` → ``prose`` → derived → ``example`` → ``refused with``."""
+def _leaves_from_structure(
+        spec: dict,
+        record: dict | None = None,
+) -> list[tuple[str, str]]:
+    """``requires`` → ``prose`` → derived → ``example`` → ``refused with``.
+
+    Example leaves that only repeat a bare spelling of this option are omitted
+    (``example: --parallel`` under ``--parallel{=N}`` adds nothing; keep
+    ``example: --parallel=4``).
+    """
     leaves = []
     requires = spec.get( "requires" ) or ()
     if requires:
@@ -687,6 +726,8 @@ def _leaves_from_structure( spec: dict ) -> list[tuple[str, str]]:
         if text:
             leaves.append( ( "default", text ) )
     for example in spec.get( "examples" ) or ():
+        if record is not None and _example_repeats_flag_only( example, record ):
+            continue
         leaves.append( ( "example", "example: " + example ) )
     refused = spec.get( "refused_with" ) or ()
     if refused:
@@ -725,7 +766,7 @@ def _split_help_leaves( record: dict ) -> list[tuple[str, str]]:
     dest = record.get( "dest" )
     structured = _structure_for( record )
     if structured:
-        return _leaves_from_structure( structured )
+        return _leaves_from_structure( structured, record=record )
 
     help_text = " ".join( str( record.get( "help" ) or "" ).split() )
     if not help_text:

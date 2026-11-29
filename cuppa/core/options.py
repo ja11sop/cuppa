@@ -93,6 +93,13 @@ def _option_takes_separate_value( kwargs: dict ) -> bool:
     return False
 
 
+def _option_value_optional( kwargs: dict ) -> bool:
+    """True when the value is optional (``nargs='?'`` / ``'*'``) — help ``{=META}``."""
+    if not _option_takes_separate_value( kwargs ):
+        return False
+    return kwargs.get( "nargs" ) in ( "?", "*" )
+
+
 def _as_str_tuple( value ) -> tuple[str, ...]:
     if not value:
         return ()
@@ -179,6 +186,7 @@ def _register_option( args, kwargs, *, tip_local: bool ) -> None:
         kwargs[ "help" ] = flat_help_from_spec( help_spec )
 
     takes_value = _option_takes_separate_value( kwargs )
+    value_optional = _option_value_optional( kwargs )
     flags = _option_strings( args )
     dest = _dest_from_registration( args, kwargs )
     existing = _option_catalog.get( dest ) if dest else None
@@ -238,6 +246,7 @@ def _register_option( args, kwargs, *, tip_local: bool ) -> None:
                 if kwargs.get( "action" ) is not None:
                     existing[ "action" ] = kwargs.get( "action" )
                 existing[ "takes_value" ] = takes_value
+                existing[ "value_optional" ] = value_optional
                 if choices is not None:
                     existing[ "choices" ] = tuple( choices )
                 if "default" in kwargs:
@@ -259,6 +268,7 @@ def _register_option( args, kwargs, *, tip_local: bool ) -> None:
                     "tip_dependency": tip_dependency,
                     "dependency_kind": dependency_kind,
                     "takes_value": takes_value,
+                    "value_optional": value_optional,
                     "choices": tuple( choices ) if choices else None,
                     "default": kwargs.get( "default" ),
                     "topics": topics,
@@ -354,6 +364,7 @@ def register_help_option(
             "action": action,
             "tip_local": False,
             "takes_value": bool( takes_value ),
+            "value_optional": False,
             "choices": choice_tuple,
             "default": default,
             "topics": topic_tuple,

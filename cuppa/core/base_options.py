@@ -270,7 +270,7 @@ def add_base_options():
                                     ),
                             },
                     ),
-                    "examples": ( "--parallel", "--parallel=4" ),
+                    "examples": ( "--parallel=4", ),
             },
     )
 
