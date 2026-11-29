@@ -68,7 +68,60 @@ def test_render_unknown_option_exits_2():
     out = io.StringIO()
     code = help_topics.render_help_request( "option", "--not-a-real-cuppa-flag", out=out )
     assert code == 2
-    assert "unknown option" in out.getvalue().lower()
+    plain = out.getvalue().lower()
+    assert "unknown [" in plain
+    assert "did you mean" in plain or "topic index" in plain
+
+
+def test_fuzzy_resolves_unique_topic_typo():
+    assert help_topics.resolve_help_token( "configur" ) == ( "topic", "configure" )
+    assert help_topics.resolve_help_token( "developp" ) == ( "topic", "develop" )
+    out = io.StringIO()
+    code = help_topics.render_help_request( "option", "configur", out=out )
+    assert code == 0
+    plain = strip_ansi( out.getvalue() )
+    assert "configure" in plain
+    assert "--show-conf" in plain or "--save-conf" in plain
+
+
+def test_fuzzy_suggestions_when_ambiguous_or_unknown():
+    suggestions = help_topics._ranked_help_suggestions( "cascad" )
+    assert any( item == "cascade" for item in suggestions )
+    out = io.StringIO()
+    code = help_topics.render_help_request(
+            "option", "--save-confffff", out=out
+    )
+    assert code == 2
+    plain = strip_ansi( out.getvalue() )
+    assert "unknown [" in plain
+    assert "Did you mean" in plain
+    assert "--save-conf" in plain or "--save-global-conf" in plain
+
+
+def test_no_pager_flag_ignored_when_parsing_help_token():
+    assert help_topics.parse_help_argv( [ "help", "--no-pager" ] ) == (
+            "index",
+            None,
+    )
+    assert help_topics.parse_help_argv( [ "help", "output", "--no-pager" ] ) == (
+            "topic",
+            "output",
+    )
+    assert help_topics.parse_help_argv(
+            [ "--help-topic=build", "--no-pager" ]
+    ) == ( "topic", "build" )
+    assert help_topics.help_pager_disabled( [ "help", "build", "--no-pager" ] )
+    assert help_topics.help_pager_disabled( [] ) is False
+
+
+def test_write_help_report_lines_skips_pager_for_capture_stream():
+    out = io.StringIO()
+    help_topics.write_help_report_lines(
+            [ "alpha", "beta" ],
+            out=out,
+            argv=[ "help", "build" ],
+    )
+    assert out.getvalue() == "alpha\nbeta\n"
 
 
 def test_topic_index_lists_bootstrap_topics():

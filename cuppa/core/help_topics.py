@@ -17,7 +17,12 @@ short convenience entry are handled in ``cuppa.__main__`` without needing
 
 from __future__ import annotations
 
+import difflib
+import os
 import re
+import shlex
+import subprocess
+import sys
 
 from cuppa.colourise import (
         as_badge,
@@ -32,6 +37,14 @@ from cuppa.core import options as cuppa_options
 from cuppa.output_processor import strip_ansi
 from cuppa.utility import storage
 from cuppa.utility.console_report import write_report_lines
+
+# Meta flags for structured help (not topics / options).
+_NO_PAGER_FLAG = "--no-pager"
+_PAGER_OFF_VALUES = frozenset( ( "0", "off", "false", "never", "no" ) )
+_PAGER_DEFAULT_ON = frozenset( ( "", "1", "on", "true", "yes", "less" ) )
+_FUZZY_MIN_TOKEN = 3
+_FUZZY_SUGGESTION_LIMIT = 5
+_FUZZY_CUTOFF = 0.55
 
 
 # Bootstrap topic → dest list (B-module-map). Extend as topics grow; later
@@ -1283,16 +1296,269 @@ def _index_usage_footer_lines() -> list[str]:
     return lines
 
 
+def help_pager_disabled( argv=None ) -> bool:
+    """True when paging is opted out via env or ``--no-pager``."""
+    env = str( os.environ.get( "CUPPA_HELP_PAGER", "" ) ).strip().lower()
+    if env in _PAGER_OFF_VALUES:
+        return True
+    for arg in argv or ():
+        if arg == _NO_PAGER_FLAG:
+            return True
+    return False
+
+
+def _pager_command() -> list[str]:
+    """Default ``less -FRX`` (quit if one screen; keep ANSI). Honour custom env."""
+    raw = str( os.environ.get( "CUPPA_HELP_PAGER", "" ) ).strip()
+    if raw.lower() in _PAGER_DEFAULT_ON:
+        return [ "less", "-FRX" ]
+    return shlex.split( raw )
+
+
+def _stdout_is_tty( out=None ) -> bool:
+    stream = sys.stdout if out is None else out
+    try:
+        return bool( stream.isatty() )
+    except Exception:
+        return False
+
+
+def write_help_report_lines( lines, out=None, argv=None ) -> None:
+    """Write help lines, paging through ``less -FRX`` on an interactive TTY.
+
+    Skip the pager when ``out`` is a capture stream, stdout is not a TTY,
+    ``CUPPA_HELP_PAGER`` disables paging, ``--no-pager`` is on argv, or
+    ``less`` / the configured pager is unavailable.
+    """
+    if out is not None and out is not sys.stdout:
+        write_report_lines( lines, out=out )
+        return
+    if help_pager_disabled( argv ) or not _stdout_is_tty( out ):
+        write_report_lines( lines, out=out )
+        return
+    text = "".join( line + "\n" for line in lines )
+    command = _pager_command()
+    try:
+        process = subprocess.Popen( command, stdin=subprocess.PIPE )
+    except OSError:
+        write_report_lines( lines, out=out )
+        return
+    try:
+        process.communicate( text.encode( "utf-8", errors="replace" ) )
+    except Exception:
+        write_report_lines( lines, out=out )
+        return
+    if process.returncode not in ( 0, None ):
+        # Pager quit with an error — fall back only when nothing useful ran.
+        if process.returncode < 0:
+            write_report_lines( lines, out=out )
+
+
+def _help_flag_spellings() -> tuple[str, ...]:
+    """Primary + deprecated + alt long/short spellings for fuzzy match."""
+    ensure_cuppa_option_catalog()
+    seen = []
+    for record in cuppa_options.option_catalog().values():
+        for bucket in ( "flags", "deprecated_flags", "alt_flags" ):
+            for flag in record.get( bucket ) or ():
+                if flag and flag not in seen:
+                    seen.append( flag )
+    return tuple( seen )
+
+
+def _normalise_fuzzy_token( token: str ) -> str:
+    text = str( token or "" ).strip()
+    if text.startswith( "--" ):
+        text = text[2:]
+    elif text.startswith( "-" ) and not text.startswith( "--" ):
+        # Keep short opts as-is for close-match against ``-Q`` etc.
+        return text
+    if "=" in text:
+        text = text.split( "=", 1 )[0]
+    return text.lower()
+
+
+def _ranked_help_suggestions( token: str, limit: int = _FUZZY_SUGGESTION_LIMIT ) -> list[str]:
+    """Ordered topic / flag suggestions for an unknown help token."""
+    ensure_cuppa_option_catalog()
+    needle = _normalise_fuzzy_token( token )
+    if not needle:
+        return []
+    topics = list( effective_topic_order() )
+    flags = list( _help_flag_spellings() )
+    ranked: list[tuple[float, str]] = []
+    seen = set()
+
+    def add( score: float, label: str ) -> None:
+        if not label or label in seen:
+            return
+        seen.add( label )
+        ranked.append( ( score, label ) )
+
+    raw = str( token or "" ).strip()
+    for topic in topics:
+        lower = topic.lower()
+        if needle == lower:
+            add( 1.0, topic )
+        elif len( needle ) >= _FUZZY_MIN_TOKEN and needle in lower:
+            add( 0.9, topic )
+    for flag in flags:
+        lower = flag.lower()
+        bare = lower[2:] if lower.startswith( "--" ) else lower.lstrip( "-" )
+        if raw == flag or needle == bare:
+            add( 1.0, flag )
+        elif len( needle ) >= _FUZZY_MIN_TOKEN and (
+                needle in lower or needle in bare
+        ):
+            add( 0.85, flag )
+
+    topic_close = difflib.get_close_matches(
+            needle,
+            [ topic.lower() for topic in topics ],
+            n=limit,
+            cutoff=_FUZZY_CUTOFF,
+    )
+    topic_by_lower = { topic.lower(): topic for topic in topics }
+    for match in topic_close:
+        add( 0.7, topic_by_lower[ match ] )
+
+    flag_pool = flags
+    close_needle = raw if raw.startswith( "-" ) else "--" + needle
+    flag_close = difflib.get_close_matches(
+            close_needle,
+            flag_pool,
+            n=limit,
+            cutoff=_FUZZY_CUTOFF,
+    )
+    for match in flag_close:
+        add( 0.65, match )
+    # Also try bare dest-style against long-opt names.
+    bare_close = difflib.get_close_matches(
+            needle,
+            [
+                    flag[2:] if flag.startswith( "--" ) else flag.lstrip( "-" )
+                    for flag in flags
+            ],
+            n=limit,
+            cutoff=_FUZZY_CUTOFF,
+    )
+    bare_to_flag = {}
+    for flag in flags:
+        bare = flag[2:] if flag.startswith( "--" ) else flag.lstrip( "-" )
+        bare_to_flag.setdefault( bare, flag )
+    for match in bare_close:
+        add( 0.6, bare_to_flag.get( match, "--" + match ) )
+
+    ranked.sort( key=lambda item: ( -item[0], item[1] ) )
+    return [ label for _, label in ranked[ : limit ] ]
+
+
+def resolve_help_token( token: str ):
+    """Resolve a help token to ``('topic'|'option', payload)`` or ``None``.
+
+    Exact topic / option first. Then a **unique** substring or close match
+    auto-resolves (typo forgiveness). Ambiguous sets return ``None`` so the
+    caller can print suggestions.
+    """
+    ensure_cuppa_option_catalog()
+    text = str( token or "" ).strip()
+    if not text:
+        return None
+    if _is_known_topic( text ):
+        return ( "topic", text )
+    if find_option_record( text ) is not None:
+        return ( "option", text )
+
+    needle = _normalise_fuzzy_token( text )
+    if len( needle ) < _FUZZY_MIN_TOKEN and not text.startswith( "-" ):
+        return None
+
+    topic_hits = []
+    for topic in effective_topic_order():
+        lower = topic.lower()
+        if needle == lower or (
+                len( needle ) >= _FUZZY_MIN_TOKEN and needle in lower
+        ):
+            topic_hits.append( topic )
+        elif difflib.SequenceMatcher( None, needle, lower ).ratio() >= 0.85:
+            topic_hits.append( topic )
+    topic_hits = list( dict.fromkeys( topic_hits ) )
+
+    flag_hits = []
+    for flag in _help_flag_spellings():
+        lower = flag.lower()
+        bare = lower[2:] if lower.startswith( "--" ) else lower.lstrip( "-" )
+        if text == flag or needle == bare:
+            flag_hits.append( flag )
+        elif len( needle ) >= _FUZZY_MIN_TOKEN and (
+                needle in lower or needle in bare
+        ):
+            flag_hits.append( flag )
+        else:
+            ratio = difflib.SequenceMatcher(
+                    None, needle, bare
+            ).ratio()
+            if ratio >= 0.85:
+                flag_hits.append( flag )
+    flag_hits = list( dict.fromkeys( flag_hits ) )
+
+    if len( topic_hits ) == 1 and not flag_hits:
+        return ( "topic", topic_hits[0] )
+    if len( flag_hits ) == 1 and not topic_hits:
+        return ( "option", flag_hits[0] )
+    if len( topic_hits ) == 1 and len( flag_hits ) == 1:
+        # Prefer the topic when both uniquely match (e.g. ``boost``).
+        return ( "topic", topic_hits[0] )
+    return None
+
+
+def _format_unknown_help_lines( token: str, width: int = 78 ) -> list[str]:
+    """Unknown topic/option chrome with ranked ``Did you mean`` suggestions."""
+    del width  # signature kept parallel with other format_*_lines helpers
+    tee, elbow, pipe, _gap = storage.glyphs()
+    stub = pipe.rstrip()
+    suggestions = _ranked_help_suggestions( token )
+    lines = [
+            "",
+            _help_title( "unknown [{}]".format( token ) ),
+            as_subdued( stub ),
+    ]
+    if suggestions:
+        lines.append( as_subdued( tee ) + as_notice( "Did you mean" ) )
+        lines.append( as_subdued( stub ) )
+        total = len( suggestions )
+        for index, label in enumerate( suggestions ):
+            last = index == total - 1
+            first = elbow if last else tee
+            if label.startswith( "-" ):
+                painted = as_emphasised( as_info( label ) )
+            else:
+                painted = as_emphasised( as_info( label ) )
+            lines.append( as_subdued( first ) + painted )
+            if not last:
+                lines.append( as_subdued( stub ) )
+        lines.append( as_subdued( stub ) )
+        lines.append(
+                as_subdued( elbow )
+                + as_subdued(
+                        "Or cuppa help / --help-topic= for the topic index."
+                )
+        )
+    else:
+        lines.append(
+                as_subdued( elbow )
+                + as_subdued(
+                        "Try cuppa help / --help-topic= for the topic index."
+                )
+        )
+    lines.append( "" )
+    return lines
+
+
 def format_topic_help_lines( topic: str, width: int = 78 ) -> list[str]:
     ensure_cuppa_option_catalog()
     if not _is_known_topic( topic ):
-        known = ", ".join( effective_topic_order() )
-        return [
-                "",
-                _help_title( "unknown topic [{}]".format( topic ) ),
-                as_subdued( "Known topics: {}.".format( known ) ),
-                "",
-        ]
+        return _format_unknown_help_lines( topic, width=width )
     records = _primary_records_for_topic( topic )
     blurb = _topic_blurb( topic )
     tee, elbow, pipe, gap = storage.glyphs()
@@ -1342,12 +1608,7 @@ def format_topic_help_lines( topic: str, width: int = 78 ) -> list[str]:
 def format_option_help_lines( token: str, width: int = 78 ) -> list[str]:
     record = find_option_record( token )
     if record is None:
-        return [
-                "",
-                _help_title( "unknown option [{}]".format( token ) ),
-                as_subdued( "Try --help-topic= for the topic index." ),
-                "",
-        ]
+        return _format_unknown_help_lines( token, width=width )
     alias = _alias_kind_and_target( record )
     if alias:
         canonical = cuppa_options.option_catalog().get( alias[1] )
@@ -1383,30 +1644,46 @@ def format_option_help( token: str, width: int = 78 ) -> str:
     return "\n".join( format_option_help_lines( token, width=width ) ) + "\n"
 
 
+def _help_argv_without_meta( argv ) -> list:
+    """Drop structured-help meta flags (``--no-pager``) from token picking."""
+    return [ arg for arg in ( argv or () ) if arg != _NO_PAGER_FLAG ]
+
+
 def parse_help_argv( argv ):
     """Return ``('index'|'topic'|'option'|'error', payload)`` or ``None``.
 
     Prefer Cuppa flag style ``--help-topic=`` / ``--help-topic``. Also accepts
     ``help ...`` as argv[0] convenience. Does not claim bare ``--help`` / ``-h``.
+    ``--no-pager`` is ignored when choosing the topic/flag token.
     """
     if not argv:
         return None
     if argv[0] == "help":
-        rest = argv[1:]
+        rest = _help_argv_without_meta( argv[1:] )
         if not rest:
             return ( "index", None )
         token = rest[0]
+        resolved = resolve_help_token( token )
+        if resolved is not None:
+            return resolved
         if _is_known_topic( token ):
             return ( "topic", token )
         return ( "option", token )
 
     topic = None
     for index, arg in enumerate( argv ):
+        if arg == _NO_PAGER_FLAG:
+            continue
         if arg.startswith( "--help-topic=" ):
             topic = arg.split( "=", 1 )[1]
             break
         if arg == "--help-topic" and index + 1 < len( argv ):
-            topic = argv[ index + 1 ]
+            # Skip meta flags after ``--help-topic`` if present.
+            next_arg = argv[ index + 1 ]
+            if next_arg == _NO_PAGER_FLAG:
+                topic = ""
+            else:
+                topic = next_arg
             break
         if arg == "--help-topic" and index + 1 >= len( argv ):
             topic = ""
@@ -1416,6 +1693,9 @@ def parse_help_argv( argv ):
     topic = topic.strip()
     if not topic:
         return ( "index", None )
+    resolved = resolve_help_token( topic )
+    if resolved is not None:
+        return resolved
     if _is_known_topic( topic ):
         return ( "topic", topic )
     return ( "option", topic )
@@ -1488,31 +1768,52 @@ def argv_for_sconstruct_help( argv, request ) -> list:
     return filtered
 
 
-def render_help_request( kind, payload, out=None, width: int = 78 ) -> int:
+def render_help_request(
+        kind,
+        payload,
+        out=None,
+        width: int = 78,
+        argv=None,
+) -> int:
     """Write a console report. Exit 0 on success, 2 on unknown topic/option.
 
     Enables colour for the report, then restores the previous ``use_colour``
     latch so unit tests that call this path do not leak colour into later cases.
+    Interactive TTY dumps page through ``less -FRX`` unless ``--no-pager`` /
+    ``CUPPA_HELP_PAGER=0``. Unique fuzzy matches are resolved before render.
     """
     was_colour = colouriser.use_colour
     colouriser.enable()
+    argv = list( argv ) if argv is not None else list( sys.argv[1:] )
     try:
+        if kind in ( "topic", "option" ) and payload:
+            resolved = resolve_help_token( str( payload ) )
+            if resolved is not None:
+                kind, payload = resolved
         if kind == "index":
-            write_report_lines( format_topic_index_lines( width=width ), out=out )
+            write_help_report_lines(
+                    format_topic_index_lines( width=width ),
+                    out=out,
+                    argv=argv,
+            )
             return 0
         if kind == "topic":
             lines = format_topic_help_lines( payload, width=width )
-            write_report_lines( lines, out=out )
+            write_help_report_lines( lines, out=out, argv=argv )
             return 0 if _is_known_topic( payload ) else 2
         if kind == "option":
             lines = format_option_help_lines( payload, width=width )
-            write_report_lines( lines, out=out )
+            write_help_report_lines( lines, out=out, argv=argv )
             unknown = any(
-                    "unknown option" in strip_ansi( line ).lower() for line in lines
+                    "unknown [" in strip_ansi( line ).lower() for line in lines
             )
             return 2 if unknown else 0
         if kind == "error":
-            write_report_lines( [ "", _help_title( str( payload ) ), "" ], out=out )
+            write_help_report_lines(
+                    [ "", _help_title( str( payload ) ), "" ],
+                    out=out,
+                    argv=argv,
+            )
             return 2
         return 2
     finally:

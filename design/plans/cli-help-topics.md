@@ -280,6 +280,9 @@ remain for weaker adjacency.
 | `C-related` | Show global/project twins, deprecated aliases, Antora xref path | High value for configure/storage |
 
 **Lean:** exact long-opt and dest first; fuzzy as follow-on. Always mention related twins.
+**Settled (pager/fuzzy):** TTY dumps use `less -FRX` (quit-if-fits); opt out
+`--no-pager` / `CUPPA_HELP_PAGER=0` (custom pager via env). Unique substring /
+high-ratio near-miss resolves; else ranked `Did you mean` tree (exit 2).
 
 ### D. Chrome / formatting
 
@@ -323,12 +326,14 @@ remain for weaker adjacency.
 14. Align Antora CLI hub with the same topic ids (cross-links both ways). **Done**
     — hub map on `cli-reference.adoc#cli-help-topic-map`; each `cli/*.adoc`
     child TIP points at matching `cuppa help` topics.
-15. Bare `--help` TOC product call; optional pager / fuzzy; optional shared runtime
-    constraint table.
+15. ~~Bare `--help` TOC product call~~ **Settled:** keep SCons flat dump +
+    discoverability trailer; reopen only if soak shows need. Pager / fuzzy next.
+16. Optional shared runtime constraint table (follow-on).
 
 ## Open questions
 
-1. Should bare `--help` change once topics feel complete, or stay SCons dump?
+1. ~~Should bare `--help` change once topics feel complete, or stay SCons dump?~~
+   **Settled:** stay SCons dump + `cuppa help` trailer / `--info` tip.
 2. Topic id for GitLab package flags: `packages` vs `gitlab` vs split consume/publish?
 3. ~~Tip flags: automatic `project` topic vs `all` only?~~ **Settled:** tip
    flags always include `project-local` (may multi-home). Macros: `core`,
@@ -369,4 +374,5 @@ remain for weaker adjacency.
 | Tip location/package topics nest under `project` (name = dep id) | **Done** |
 | `project` → `project-local` / `project-dependencies` nest + union dump | **Done** |
 | Antora topic id alignment | **Done** — hub `#cli-help-topic-map` + TIP on every `cli/*.adoc` child |
-| Pager / fuzzy match | Todo |
+| Bare `--help` stays SCons + trailer | **Settled** — reopen only if soak shows need |
+| Pager / fuzzy match | **Done** — `less -FRX` on TTY; `--no-pager` / `CUPPA_HELP_PAGER`; unique resolve + `Did you mean` |

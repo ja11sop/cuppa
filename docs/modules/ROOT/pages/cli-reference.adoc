@@ -67,7 +67,15 @@ in with `cuppa help {TOPIC|FLAG}` or `cuppa --help-topic={TOPIC|FLAG}`. When an
 SConstruct is findable the index loads it with `-D` (then exit, no build) so tip
 `cuppa.add_option` counts and tip-constructed package topics are honest.
 Outside a project tree the early catalog is used and the `project` node is
-omitted. The index nests:
+omitted.
+
+On an interactive TTY, long topic dumps page through `less -FRX` (quit if the
+body fits one screen; ANSI colour kept). Opt out with `--no-pager` or
+`CUPPA_HELP_PAGER=0` (set `CUPPA_HELP_PAGER` to another command to override
+the pager). Near-miss topic or flag names auto-resolve when the match is
+unique; otherwise the unknown report lists ranked `Did you mean` suggestions.
+
+The index nests:
 
 * `all` — every non-tip catalog flag (**excludes** tip `project`)
   **├** `core` — Cuppa family topics (`build`, `scons`, `configure`,
