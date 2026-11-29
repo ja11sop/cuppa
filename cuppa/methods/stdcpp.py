@@ -40,9 +40,83 @@ class StdCppMethod:
                                 "your C++ compiler (which by default is the "
                                 "highest compliance available)."
                         ),
-                        "choice_help": tuple(
-                                ( name, None, None )
-                                for name in cls.stdcpp_choices
+                        "choice_help": (
+                                (
+                                        "c++98",
+                                        None,
+                                        "ISO C++98.",
+                                ),
+                                (
+                                        "c++03",
+                                        None,
+                                        "ISO C++03.",
+                                ),
+                                (
+                                        "c++0x",
+                                        None,
+                                        "Draft spelling for C++11.",
+                                ),
+                                (
+                                        "c++11",
+                                        None,
+                                        "ISO C++11.",
+                                ),
+                                (
+                                        "c++1y",
+                                        None,
+                                        "Draft spelling for C++14.",
+                                ),
+                                (
+                                        "c++14",
+                                        None,
+                                        "ISO C++14.",
+                                ),
+                                (
+                                        "c++1z",
+                                        None,
+                                        "Draft spelling for C++17.",
+                                ),
+                                (
+                                        "c++17",
+                                        None,
+                                        "ISO C++17.",
+                                ),
+                                (
+                                        "c++2a",
+                                        None,
+                                        "Draft spelling for C++20.",
+                                ),
+                                (
+                                        "c++20",
+                                        None,
+                                        "ISO C++20.",
+                                ),
+                                (
+                                        "c++2b",
+                                        None,
+                                        "Draft spelling for C++23.",
+                                ),
+                                (
+                                        "c++23",
+                                        None,
+                                        "ISO C++23.",
+                                ),
+                                (
+                                        "c++2c",
+                                        None,
+                                        "Draft spelling for C++26.",
+                                ),
+                                (
+                                        "c++26",
+                                        None,
+                                        "ISO C++26.",
+                                ),
+                                (
+                                        "c++latest",
+                                        "default when omitted",
+                                        "Newest Cuppa-known dialect the "
+                                        "selected compiler accepts.",
+                                ),
                         ),
                 },
         )

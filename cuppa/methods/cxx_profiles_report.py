@@ -10,7 +10,10 @@
 from cuppa.colourise import as_error, as_notice
 from cuppa.cpp.profiles_report_collector import ProfilesDiagnosticCollector
 from cuppa.log import logger
-from cuppa.reports.link_style import REPORT_LINK_STYLES
+from cuppa.reports.link_style import (
+        REPORT_LINK_STYLE_CHOICE_HELP,
+        REPORT_LINK_STYLES,
+)
 
 _inventory_ignore_errors_set = False
 
@@ -190,10 +193,7 @@ class CollateCxxProfilesIndexMethod:
                                 "HTML; default: --reports-link-style or "
                                 "local)."
                         ),
-                        "choice_help": tuple(
-                                ( name, None, None )
-                                for name in REPORT_LINK_STYLES
-                        ),
+                        "choice_help": REPORT_LINK_STYLE_CHOICE_HELP,
                 },
         )
         add_option(

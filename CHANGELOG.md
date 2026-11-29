@@ -54,9 +54,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ``cli/*.adoc`` child TIP points at ``cuppa help <topic>``.   Help paging is opt-in on a TTY (``--pager`` or ``CUPPA_HELP_PAGER``;
   ``--no-pager`` forces a plain dump). Unique near-miss topic/flag tokens
   auto-resolve; ambiguous or unknown tokens show ranked ``Did you mean``
-  suggestions. Bare ``cuppa --help`` / ``-h`` still use SCons' flat dump
-  after ``-D`` (discoverability trailer only — not a TOC takeover). Plan:
-  ``design/plans/cli-help-topics.md``.
+  suggestions. Choice enums (``--verbosity``, ``--decider``, ``--stdcpp``,
+  report link styles, …) carry per-choice blurbs; ``--jobs`` documents the
+  ``--parallel=N`` refuse as a ``refused with`` leaf. Bare ``cuppa --help`` /
+  ``-h`` still use SCons' flat dump after ``-D`` (discoverability trailer
+  only — not a TOC takeover). Plan: ``design/plans/cli-help-topics.md``.
 
 - ``StagePackageLibraries`` / ``CollectPackageLibraries`` copy Cuppa package
   shared libraries next to tip programs (sibling ``lib/``; Windows: beside the

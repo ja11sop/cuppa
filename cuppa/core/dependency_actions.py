@@ -859,6 +859,7 @@ def add_dependency_action_options( add_option ):
             topics=( "dependencies", ),
             topic_order=45,
             help_spec={
+                    # Alias prose folds this spelling under --list-scope.
                     "prose": "Deprecated alias for --list-scope.",
             },
     )

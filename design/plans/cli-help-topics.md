@@ -341,7 +341,12 @@ tree (exit 2).
    `plugins`, `project`, `project-local`, `project-dependencies`, `all`.
    Index nests `all` → `core` / `plugins`, then `project` →
    `project-local` / `project-dependencies` → named tip deps.
-4. When to unify `process_*_options` refusals with `help_spec` edges?
+4. ~~When to unify `process_*_options` refusals with `help_spec` edges?~~
+   **Deferred (optional follow-on):** a shared table that drives both runtime
+   Options Error refusals and help `refused_with` / `requires` so they cannot
+   drift. Help polish still lists constraints on `help_spec` today; runtime
+   checks stay in `check_options` / `process_*`. Not required to close this
+   plan.
 5. ~~Does `--toolchains` multi-home into `build`?~~ **Settled:** yes, with `--stdcpp`.
 6. ~~Dialect / Clang / limit multi-home into cxx topics?~~ **Settled:** yes where
    relevant for **both** `cxx-modules` and `cxx-profiles` (see table above).
@@ -377,3 +382,5 @@ tree (exit 2).
 | Antora topic id alignment | **Done** — hub `#cli-help-topic-map` + TIP on every `cli/*.adoc` child |
 | Bare `--help` stays SCons + trailer | **Settled** — reopen only if soak shows need |
 | Pager / fuzzy match | **Done** — pager opt-in (`--pager` / `CUPPA_HELP_PAGER`); unique resolve + `Did you mean` |
+| Help polish: choice blurbs + parallel/jobs constraint wording | **Done** |
+| Shared runtime ↔ help_spec constraint table | Deferred optional follow-on |

@@ -105,9 +105,11 @@ def register_scons_help_options():
                             "Execute up to N jobs concurrently (SCons-native "
                             "job count without Cuppa affinity). Prefer "
                             "--parallel=N when you want affinity plus an "
-                            "explicit job count. Do not combine with "
-                            "--parallel=N."
+                            "explicit job count in one flag. Bare "
+                            "--parallel --jobs=N keeps affinity and sets -j."
                     ),
+                    # Value-shaped refuse: only --parallel=N conflicts.
+                    "refused_with": ( "--parallel=N", ),
                     "related": (
                             {
                                     "flag": "--parallel",

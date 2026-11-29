@@ -9,6 +9,7 @@
 
 from cuppa.reports.link_style import (
     REPORTS_HOST_ENV_KEYS,
+    REPORT_LINK_STYLE_CHOICE_HELP,
     REPORT_LINK_STYLES,
     parse_host_list,
 )
@@ -32,10 +33,7 @@ class ReportsLinkStyleMethod:
                                 "session emits (overridden per report where a "
                                 "report-specific link-style flag exists)."
                         ),
-                        "choice_help": tuple(
-                                ( name, None, None )
-                                for name in REPORT_LINK_STYLES
-                        ),
+                        "choice_help": REPORT_LINK_STYLE_CHOICE_HELP,
                 },
         )
         add_option(

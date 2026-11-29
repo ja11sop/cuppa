@@ -251,19 +251,22 @@ def add_base_options():
                             "affinity-aware CPU count. Pass --parallel=N to "
                             "keep that same affinity mask and set the job "
                             "count to N only (short form of --parallel "
-                            "--jobs=N; N may oversubscribe). Do not combine "
-                            "--parallel=N with --jobs / -j. With "
+                            "--jobs=N; N may oversubscribe). The =N form "
+                            "refuses --jobs / -j; bare --parallel --jobs=N "
+                            "keeps affinity and sets the job count. With "
                             "--terse-output, Cuppa skips the up-to-date "
                             "is_up_to_date lookahead when num_jobs > 1 so "
                             "large C++ graphs do not spuriously rebuild."
                     ),
+                    # No refused_with here: only --parallel=N conflicts with
+                    # --jobs; listing --jobs would mis-state bare --parallel.
                     "related": (
                             {
                                     "flag": "--jobs",
                                     "blurb": (
                                             "SCons-native job count without "
-                                            "Cuppa affinity; do not combine "
-                                            "with --parallel=N."
+                                            "Cuppa affinity (use with bare "
+                                            "--parallel, not --parallel=N)."
                                     ),
                             },
                     ),
@@ -286,13 +289,39 @@ def add_base_options():
                             "Cuppa logger threshold. Overrides the level -Q "
                             "or -s would set and disables the quiet heartbeat."
                     ),
-                    "choice_help": tuple(
+                    "choice_help": (
                             (
-                                    name,
-                                    "default" if name == "info" else None,
+                                    "trace",
                                     None,
-                            )
-                            for name in verbosity_choices
+                                    "Most detailed Cuppa logger output.",
+                            ),
+                            (
+                                    "debug",
+                                    None,
+                                    "Debug diagnostics for selection and "
+                                    "configuration.",
+                            ),
+                            (
+                                    "exception",
+                                    None,
+                                    "Extra detail when an exception occurs "
+                                    "while reading the project.",
+                            ),
+                            (
+                                    "info",
+                                    "default",
+                                    "Normal Cuppa status messages.",
+                            ),
+                            (
+                                    "warn",
+                                    None,
+                                    "Warnings and above.",
+                            ),
+                            (
+                                    "error",
+                                    None,
+                                    "Errors only.",
+                            ),
                     ),
             },
     )
@@ -410,13 +439,30 @@ def add_base_options():
                             "SCons decider for whether a dependency has "
                             "changed. See the SCons manual for details."
                     ),
-                    "choice_help": tuple(
+                    "choice_help": (
                             (
-                                    name,
-                                    "default" if name == "MD5-timestamp" else None,
+                                    "timestamp-newer",
                                     None,
-                            )
-                            for name in decider_choices
+                                    "Rebuild when a source timestamp is "
+                                    "newer than the target.",
+                            ),
+                            (
+                                    "timestamp-match",
+                                    None,
+                                    "Rebuild when source and target "
+                                    "timestamps differ.",
+                            ),
+                            (
+                                    "MD5",
+                                    None,
+                                    "Content checksum on every decide.",
+                            ),
+                            (
+                                    "MD5-timestamp",
+                                    "default",
+                                    "Checksum when the timestamp differs "
+                                    "(usual Cuppa choice).",
+                            ),
                     ),
             },
     )

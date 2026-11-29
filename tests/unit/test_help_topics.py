@@ -1087,6 +1087,21 @@ def test_quiet_heartbeat_choice_union():
     assert "STYLE" not in plain.split( "--quiet-heartbeat", 1 )[1][ :80 ]
 
 
+def test_choice_help_blurbs_for_enums():
+    plain_out = strip_ansi( help_topics.format_topic_help( "output" ) )
+    assert "Normal Cuppa status messages." in plain_out
+    assert "Checksum when the timestamp differs" in plain_out
+    plain_build = strip_ansi( help_topics.format_topic_help( "build" ) )
+    assert "Newest Cuppa-known dialect the selected compiler accepts." in plain_build
+    assert "refuses --jobs / -j" in plain_build or "The =N form refuses" in plain_build
+    plain_scons = strip_ansi( help_topics.format_topic_help( "scons" ) )
+    assert "refused with: --parallel=N" in plain_scons
+    plain_rep = strip_ansi( help_topics.format_option_help( "--reports-link-style" ) )
+    assert "GitLab blob URLs" in plain_rep
+    assert "mixed project" in plain_rep
+    assert "dependency trees" in plain_rep
+
+
 def test_configure_metavars_and_example_leaves():
     plain = strip_ansi( help_topics.format_topic_help( "configure" ) )
     assert "--use-conf=CONFIGURATION_PATH" in plain
