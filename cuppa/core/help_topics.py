@@ -1464,8 +1464,24 @@ def _ranked_help_suggestion_groups(
         for match in bare_close:
             add_flag( 0.6, bare_to_flag.get( match, "--" + match ) )
 
+    def flag_bare( flag: str ) -> str:
+        if flag.startswith( "--" ):
+            return flag[2:]
+        return flag.lstrip( "-" )
+
+    # Prefer tighter flag matches when scores tie: bare prefix of the needle
+    # (``--develop`` for ``devel``) before long ``--*-develop`` tip flags, then
+    # shorter spellings. Not an exclusion of the matching topic's flags — only
+    # ranking under the suggestion cap.
     topic_ranked.sort( key=lambda item: ( -item[0], item[1] ) )
-    flag_ranked.sort( key=lambda item: ( -item[0], item[1] ) )
+    flag_ranked.sort(
+            key=lambda item: (
+                    -item[0],
+                    0 if flag_bare( item[1] ).startswith( needle ) else 1,
+                    len( item[1] ),
+                    item[1],
+            )
+    )
     return (
             [ label for _, label in topic_ranked[ : limit ] ],
             [ label for _, label in flag_ranked[ : limit ] ],
@@ -1530,13 +1546,16 @@ def resolve_help_token( token: str ):
                 flag_hits.append( flag )
     flag_hits = list( dict.fromkeys( flag_hits ) )
 
-    if len( topic_hits ) == 1 and not flag_hits:
-        return ( "topic", topic_hits[0] )
+    if len( topic_hits ) == 1:
+        topic = topic_hits[0]
+        # Prefix intent (``devel`` → ``develop``, ``conf`` → ``configure``)
+        # wins even when many ``--*-develop`` / ``*conf*`` flags also hit.
+        if topic.lower().startswith( needle ) or not flag_hits:
+            return ( "topic", topic )
+        if len( flag_hits ) == 1:
+            return ( "topic", topic )
     if len( flag_hits ) == 1 and not topic_hits:
         return ( "option", flag_hits[0] )
-    if len( topic_hits ) == 1 and len( flag_hits ) == 1:
-        # Prefer the topic when both uniquely match (e.g. ``boost``).
-        return ( "topic", topic_hits[0] )
     return None
 
 

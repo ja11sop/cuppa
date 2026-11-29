@@ -76,6 +76,10 @@ def test_render_unknown_option_exits_2():
 def test_fuzzy_resolves_unique_topic_typo():
     assert help_topics.resolve_help_token( "configur" ) == ( "topic", "configure" )
     assert help_topics.resolve_help_token( "developp" ) == ( "topic", "develop" )
+    # Prefix of a unique topic wins even when many *develop* / *conf* flags hit.
+    assert help_topics.resolve_help_token( "devel" ) == ( "topic", "develop" )
+    assert help_topics.resolve_help_token( "conf" ) == ( "topic", "configure" )
+    assert help_topics.resolve_help_token( "cascad" ) == ( "topic", "cascade" )
     out = io.StringIO()
     code = help_topics.render_help_request( "option", "configur", out=out )
     assert code == 0
@@ -85,8 +89,9 @@ def test_fuzzy_resolves_unique_topic_typo():
 
 
 def test_fuzzy_suggestions_when_ambiguous_or_unknown():
-    topics, flags = help_topics._ranked_help_suggestion_groups( "cascad" )
-    assert "cascade" in topics
+    topics, flags = help_topics._ranked_help_suggestion_groups( "dep" )
+    assert "dependencies" in topics
+    assert "project-dependencies" in topics
     out = io.StringIO()
     code = help_topics.render_help_request(
             "option", "--save-confffff", out=out
@@ -100,21 +105,27 @@ def test_fuzzy_suggestions_when_ambiguous_or_unknown():
 
 
 def test_fuzzy_unknown_groups_topics_and_flags():
+    # Ambiguous multi-topic needle keeps the grouped Did you mean chrome.
     out = io.StringIO()
-    code = help_topics.render_help_request( "option", "conf", out=out )
+    code = help_topics.render_help_request( "option", "dep", out=out )
     assert code == 2
     plain = strip_ansi( out.getvalue() )
-    assert "unknown topic or flag [conf]" in plain
+    assert "unknown topic or flag [dep]" in plain
     assert "Did you mean" in plain
     assert "topics" in plain
     assert "flags" in plain
-    assert "configure" in plain
+    assert "dependencies" in plain
+    assert "project-dependencies" in plain
     mean_at = plain.index( "Did you mean" )
     topics_at = plain.index( "topics", mean_at )
     flags_at = plain.index( "flags", mean_at )
-    configure_at = plain.index( "configure", mean_at )
-    assert mean_at < topics_at < configure_at < flags_at
-    assert "--clear-conf" in plain or "--save-conf" in plain
+    assert mean_at < topics_at < flags_at
+
+
+def test_fuzzy_flag_ranking_prefers_bare_prefix():
+    _topics, flags = help_topics._ranked_help_suggestion_groups( "devel" )
+    assert flags
+    assert flags[0] == "--develop"
 
 
 def test_no_pager_flag_ignored_when_parsing_help_token():
