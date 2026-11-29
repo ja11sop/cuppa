@@ -11,7 +11,7 @@ Use this document to see what is shipped today, what is planned next, and what i
 
 When code and this roadmap disagree on *current* behaviour, **code and the Antora docs are authoritative**; update this file in the same change.
 
-**As of:** 2026-11-27
+**As of:** 2026-11-29
 
 ---
 
@@ -29,7 +29,8 @@ candidates as capacity allows.
 | Package runtime stage / collect | **Done** (unreleased) — `StagePackageLibraries` / `CollectPackageLibraries` (copy) + default-on `env.Build` (`stage_package_libraries=False` to disable); tip binaries run outside Cuppa `ENV` / in images — [#413](https://github.com/ja11sop/cuppa/pull/413) — [`package-runtime-deploy.md`](design/plans/package-runtime-deploy.md) |
 | Topic / group / single-option `--help` | **Done** (unreleased) — additive `cuppa help` / `--help-topic=` (macros, tip nest, Antora map, opt-in pager, fuzzy); bare `--help` stays SCons dump + trailer — [`cli-help-topics.md`](design/plans/cli-help-topics.md) |
 | Shareable Antora supplemental UI repo | **Candidate** — extract candy for multi-repo reuse; Cuppa keeps themes — [`antora-supplemental-ui-repo.md`](design/plans/antora-supplemental-ui-repo.md) |
-| SCons `-j` spurious rebuilds on large C++ graphs | **Carry-forward** (documented) — mitigation TBD — [`parallel-scons-large-graph-rebuilds.md`](design/plans/parallel-scons-large-graph-rebuilds.md) |
+| Internal / side actions (fixture graph) | **Candidate** — nodes pulled only by `Requires`/`Depends`, not `NotifyProgress`/`Finished`; keep `Run`/`Command` progress semantics — [`internal-side-actions.md`](design/plans/internal-side-actions.md) |
+| SCons `-j` spurious rebuilds on large C++ graphs | **Done** (unreleased) — skip terse `is_up_to_date` lookahead when `num_jobs > 1` — [#415](https://github.com/ja11sop/cuppa/pull/415) — [`parallel-scons-large-graph-rebuilds.md`](design/plans/parallel-scons-large-graph-rebuilds.md) |
 | GitLab CMake staging / drive CMake | **Carry-forward** — Option E inplace + publish-cli: [`cmake-drive-and-package-staging.md`](design/plans/cmake-drive-and-package-staging.md) |
 | Boost package identity (`-patched` / `-clean`) | **Deferred** — [`boost-updates.md`](design/plans/boost-updates.md) |
 | Sconscript dynamic `Import(name)` / MSVC `/Fd` under `--parallel` | **Deferred** |
@@ -707,6 +708,7 @@ Design: [`console-channels.md`](design/plans/console-channels.md) (channel map),
 | `console-terse-test-keep-heartbeat` | Long terse `Test` / `BuildTest` / `env.Run` children blank the sticky `[....]` for the whole spawn | Low | **Shipped in 1.14.1** — [#405](https://github.com/ja11sop/cuppa/pull/405). `keep_heartbeat` on test / Run `Popen2` (same as SPAWN / gcov). [`terse-test-keep-heartbeat.md`](design/archive/terse-test-keep-heartbeat.md) |
 | `console-ci-progress` | CI / non-interactive job logs see no durable Cuppa progress for long stretches (normal and terse); interactive TTY UX stays good | High | **Done** (unreleased) — when `CUPPA_STDOUT_IS_TTY=0`: no `/dev/tty` sticky, no substitute ephemeral lines, durable transcript on the pipe; launcher flushes each echo; `PYTHONUNBUFFERED=1` on SCons child. Tip soak confirmed. Not the same as per-action terse coalesce. [`ci-console-progress.md`](design/plans/ci-console-progress.md); follow-on to [`console-write-ownership.md`](design/archive/console-write-ownership.md) |
 | `parallel-scons-large-graph` | `--terse-output` + `num_jobs ≥ 2` spuriously rebuilt heavy C++ TUs (terse `is_up_to_date` lookahead before parallel decide) | Low | **Fixed** (unreleased) — skip lookahead when `num_jobs > 1`. [`parallel-scons-large-graph-rebuilds.md`](design/plans/parallel-scons-large-graph-rebuilds.md) |
+| `methods-internal-side-actions` | Fixture/setup nodes that must not join `NotifyProgress` / `Finished` Depends (docker start/wait/env); not an opt-out on `Run`/`Command` | Medium | **Proposal** — new env method (name TBD) via unwrapped builder; tips use `Requires(test, side)` + content-only `test_depends_on`. [`internal-side-actions.md`](design/plans/internal-side-actions.md) |
 | `cascade-tip-local-options` | Drop tip-only `cuppa.add_option` flags from nest argv (`--tip-local-flag`, …) | Medium | **Shipped in 1.13.0** [#373](https://github.com/ja11sop/cuppa/pull/373). [`cascade-tip-local-options.md`](design/archive/cascade-tip-local-options.md); optional `--cascade-local-options` allowlist is a follow-on |
 | `cascade-amend-package-manifest` | Cascade nests metadata-amend via tip `--amend-cascade-manifests` (DAG retar, no CMake) | Medium | **Shipped in 1.13.0** [#373](https://github.com/ja11sop/cuppa/pull/373). [`cascade-amend-package-manifest.md`](design/archive/cascade-amend-package-manifest.md); tip-only amend remains [`package-metadata-amend.md`](design/archive/package-metadata-amend.md) |
 | `cascade-build-deps-tip-consume` | Under `--build-cascade-dependencies`, tip consumes publisher-root stages (not extracts); pre-`BuildWith` nest like `--stage-develop` | Medium | **Shipped in 1.13.0** [#373](https://github.com/ja11sop/cuppa/pull/373). [`cascade-build-deps-tip-consume.md`](design/archive/cascade-build-deps-tip-consume.md); develop ranking unchanged; scoped `--develop` later |
