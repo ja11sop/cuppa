@@ -38,10 +38,12 @@ from cuppa.output_processor import strip_ansi
 from cuppa.utility import storage
 from cuppa.utility.console_report import write_report_lines
 
-# Meta flags for structured help (not topics / options).
+# Meta flags for structured help (not topics / options). Pager is opt-in.
+_PAGER_FLAG = "--pager"
 _NO_PAGER_FLAG = "--no-pager"
-_PAGER_OFF_VALUES = frozenset( ( "0", "off", "false", "never", "no" ) )
-_PAGER_DEFAULT_ON = frozenset( ( "", "1", "on", "true", "yes", "less" ) )
+_HELP_META_FLAGS = frozenset( ( _PAGER_FLAG, _NO_PAGER_FLAG ) )
+_PAGER_OFF_VALUES = frozenset( ( "", "0", "off", "false", "never", "no" ) )
+_PAGER_DEFAULT_CMD = frozenset( ( "1", "on", "true", "yes", "less" ) )
 _FUZZY_MIN_TOKEN = 3
 _FUZZY_SUGGESTION_LIMIT = 5
 # Edit-distance only when substring finds nothing; keep high enough that
@@ -1298,21 +1300,26 @@ def _index_usage_footer_lines() -> list[str]:
     return lines
 
 
-def help_pager_disabled( argv=None ) -> bool:
-    """True when paging is opted out via env or ``--no-pager``."""
-    env = str( os.environ.get( "CUPPA_HELP_PAGER", "" ) ).strip().lower()
-    if env in _PAGER_OFF_VALUES:
-        return True
+def help_pager_enabled( argv=None ) -> bool:
+    """True when paging is opted in via ``--pager`` or ``CUPPA_HELP_PAGER``.
+
+    Default is off (print straight to the console). ``--no-pager`` forces off
+    even when the env var would enable paging.
+    """
     for arg in argv or ():
         if arg == _NO_PAGER_FLAG:
-            return True
-    return False
+            return False
+    argv_wants = any( arg == _PAGER_FLAG for arg in ( argv or () ) )
+    env = str( os.environ.get( "CUPPA_HELP_PAGER", "" ) ).strip().lower()
+    env_wants = env not in _PAGER_OFF_VALUES
+    return bool( argv_wants or env_wants )
 
 
 def _pager_command() -> list[str]:
     """Default ``less -FRX`` (quit if one screen; keep ANSI). Honour custom env."""
     raw = str( os.environ.get( "CUPPA_HELP_PAGER", "" ) ).strip()
-    if raw.lower() in _PAGER_DEFAULT_ON:
+    if raw.lower() in _PAGER_OFF_VALUES or raw.lower() in _PAGER_DEFAULT_CMD:
+        # ``--pager`` with empty/off env, or env set to ``1`` / ``less``.
         return [ "less", "-FRX" ]
     return shlex.split( raw )
 
@@ -1326,16 +1333,16 @@ def _stdout_is_tty( out=None ) -> bool:
 
 
 def write_help_report_lines( lines, out=None, argv=None ) -> None:
-    """Write help lines, paging through ``less -FRX`` on an interactive TTY.
+    """Write help lines; page only when explicitly opted in on a TTY.
 
-    Skip the pager when ``out`` is a capture stream, stdout is not a TTY,
-    ``CUPPA_HELP_PAGER`` disables paging, ``--no-pager`` is on argv, or
-    ``less`` / the configured pager is unavailable.
+    Opt in with ``--pager`` or ``CUPPA_HELP_PAGER`` (``1`` / ``less`` / a
+    custom command). Default is a plain console dump. Skip when ``out`` is a
+    capture stream, stdout is not a TTY, or the pager binary is unavailable.
     """
     if out is not None and out is not sys.stdout:
         write_report_lines( lines, out=out )
         return
-    if help_pager_disabled( argv ) or not _stdout_is_tty( out ):
+    if not help_pager_enabled( argv ) or not _stdout_is_tty( out ):
         write_report_lines( lines, out=out )
         return
     text = "".join( line + "\n" for line in lines )
@@ -1723,8 +1730,8 @@ def format_option_help( token: str, width: int = 78 ) -> str:
 
 
 def _help_argv_without_meta( argv ) -> list:
-    """Drop structured-help meta flags (``--no-pager``) from token picking."""
-    return [ arg for arg in ( argv or () ) if arg != _NO_PAGER_FLAG ]
+    """Drop structured-help meta flags (``--pager`` / ``--no-pager``)."""
+    return [ arg for arg in ( argv or () ) if arg not in _HELP_META_FLAGS ]
 
 
 def parse_help_argv( argv ):
@@ -1732,7 +1739,7 @@ def parse_help_argv( argv ):
 
     Prefer Cuppa flag style ``--help-topic=`` / ``--help-topic``. Also accepts
     ``help ...`` as argv[0] convenience. Does not claim bare ``--help`` / ``-h``.
-    ``--no-pager`` is ignored when choosing the topic/flag token.
+    ``--pager`` / ``--no-pager`` are ignored when choosing the topic/flag token.
     """
     if not argv:
         return None
@@ -1750,7 +1757,7 @@ def parse_help_argv( argv ):
 
     topic = None
     for index, arg in enumerate( argv ):
-        if arg == _NO_PAGER_FLAG:
+        if arg in _HELP_META_FLAGS:
             continue
         if arg.startswith( "--help-topic=" ):
             topic = arg.split( "=", 1 )[1]
@@ -1758,7 +1765,7 @@ def parse_help_argv( argv ):
         if arg == "--help-topic" and index + 1 < len( argv ):
             # Skip meta flags after ``--help-topic`` if present.
             next_arg = argv[ index + 1 ]
-            if next_arg == _NO_PAGER_FLAG:
+            if next_arg in _HELP_META_FLAGS:
                 topic = ""
             else:
                 topic = next_arg
@@ -1857,8 +1864,8 @@ def render_help_request(
 
     Enables colour for the report, then restores the previous ``use_colour``
     latch so unit tests that call this path do not leak colour into later cases.
-    Interactive TTY dumps page through ``less -FRX`` unless ``--no-pager`` /
-    ``CUPPA_HELP_PAGER=0``. Unique fuzzy matches are resolved before render.
+    Paging is opt-in (``--pager`` / ``CUPPA_HELP_PAGER``) on a TTY. Unique
+    fuzzy matches are resolved before render.
     """
     was_colour = colouriser.use_colour
     colouriser.enable()

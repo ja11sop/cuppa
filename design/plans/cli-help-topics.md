@@ -280,9 +280,10 @@ remain for weaker adjacency.
 | `C-related` | Show global/project twins, deprecated aliases, Antora xref path | High value for configure/storage |
 
 **Lean:** exact long-opt and dest first; fuzzy as follow-on. Always mention related twins.
-**Settled (pager/fuzzy):** TTY dumps use `less -FRX` (quit-if-fits); opt out
-`--no-pager` / `CUPPA_HELP_PAGER=0` (custom pager via env). Unique substring /
-high-ratio near-miss resolves; else ranked `Did you mean` tree (exit 2).
+**Settled (pager/fuzzy):** Paging is **opt-in** (`--pager` /
+`CUPPA_HELP_PAGER`; `--no-pager` forces off). Default is a plain dump.
+Unique substring / high-ratio near-miss resolves; else ranked `Did you mean`
+tree (exit 2).
 
 ### D. Chrome / formatting
 
@@ -291,7 +292,7 @@ high-ratio near-miss resolves; else ranked `Did you mean` tree (exit 2).
 | Topic index as judgement-style count + muted stem list | Matches conf-show / Options Error familiarity |
 | Per-topic: section header, then flag lines with wrapped help | Columns if width allows; wrap with `storage.wrapped` |
 | Colour: flag names emphasised/info; help prose plain; aliases subdued | Honour `NO_COLOR` / `--raw-output` |
-| Pager: `less -R` when TTY and line count > threshold | Opt-out `CUPPA_HELP_PAGER=0` or `--no-pager` |
+| Pager: `less -FRX` when opted in on a TTY | Opt-in `--pager` / `CUPPA_HELP_PAGER`; `--no-pager` forces off |
 | Do not route help through `logger.info` | Console report channel so `-Q` is irrelevant for help-only runs |
 
 ### E. Implementation constraints
@@ -375,4 +376,4 @@ high-ratio near-miss resolves; else ranked `Did you mean` tree (exit 2).
 | `project` → `project-local` / `project-dependencies` nest + union dump | **Done** |
 | Antora topic id alignment | **Done** — hub `#cli-help-topic-map` + TIP on every `cli/*.adoc` child |
 | Bare `--help` stays SCons + trailer | **Settled** — reopen only if soak shows need |
-| Pager / fuzzy match | **Done** — `less -FRX` on TTY; `--no-pager` / `CUPPA_HELP_PAGER`; unique resolve + `Did you mean` |
+| Pager / fuzzy match | **Done** — pager opt-in (`--pager` / `CUPPA_HELP_PAGER`); unique resolve + `Did you mean` |

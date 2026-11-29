@@ -128,20 +128,23 @@ def test_fuzzy_flag_ranking_prefers_bare_prefix():
     assert flags[0] == "--develop"
 
 
-def test_no_pager_flag_ignored_when_parsing_help_token():
-    assert help_topics.parse_help_argv( [ "help", "--no-pager" ] ) == (
+def test_pager_flags_ignored_when_parsing_help_token():
+    assert help_topics.parse_help_argv( [ "help", "--pager" ] ) == (
             "index",
             None,
     )
-    assert help_topics.parse_help_argv( [ "help", "output", "--no-pager" ] ) == (
+    assert help_topics.parse_help_argv( [ "help", "output", "--pager" ] ) == (
             "topic",
             "output",
     )
     assert help_topics.parse_help_argv(
             [ "--help-topic=build", "--no-pager" ]
     ) == ( "topic", "build" )
-    assert help_topics.help_pager_disabled( [ "help", "build", "--no-pager" ] )
-    assert help_topics.help_pager_disabled( [] ) is False
+    assert help_topics.help_pager_enabled( [] ) is False
+    assert help_topics.help_pager_enabled( [ "help", "build", "--pager" ] )
+    assert help_topics.help_pager_enabled(
+            [ "help", "build", "--pager", "--no-pager" ]
+    ) is False
 
 
 def test_write_help_report_lines_skips_pager_for_capture_stream():
