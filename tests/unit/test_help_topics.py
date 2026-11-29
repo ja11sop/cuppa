@@ -823,6 +823,24 @@ def test_packages_and_cascade_topics_come_from_colocated_help_spec():
     assert "--list-publishers" in plain_cas
     assert "--publisher-root=PATH" in plain_cas
     assert "requires: --cascade" in plain_cas
+    # Nest companions refuse -n; --cascade itself must not blanket-refuse it
+    # (plan / collect / consume / update allow dry-run). Prose wraps across
+    # tree lines, so match the pieces rather than one contiguous sentence.
+    assert "Nest companions" in plain_cas
+    assert "refuse -n/--no-exec" in plain_cas
+    pub_head = "├── --publish-cascade-dependencies"
+    build_head = "├── --build-cascade-dependencies"
+    assert pub_head in plain_cas
+    pub_cas = plain_cas[
+            plain_cas.find( pub_head ) : plain_cas.find( build_head )
+    ]
+    assert "refused with:" in pub_cas
+    assert "-n" in pub_cas and "--no-exec" in pub_cas
+    cascade_block = plain_cas[
+            plain_cas.find( "├── --cascade\n" )
+            : plain_cas.find( "Deprecated alias --build-and-publish" )
+    ]
+    assert "refused with:" not in cascade_block
 
 
 def test_boost_topic_comes_from_colocated_help_spec():

@@ -183,7 +183,9 @@ class PublishPackageMethod(object):
                 help_spec={
                         "prose": (
                                 "Publish a package declared through "
-                                "env.PublishPackage(...)."
+                                "env.PublishPackage(...). With --cascade, "
+                                "nested publisher sessions refuse "
+                                "-n/--no-exec."
                         ),
                         "refused_with": ( "--stage-package", ),
                 },
@@ -278,11 +280,14 @@ class PublishPackageMethod(object):
                                 "forest stages, no nest), --cascade-plan, "
                                 "--collect-cascade, or --update-publishers. "
                                 "Optional --amend-cascade-manifests makes nests "
-                                "metadata-amend instead of full-building. Not "
-                                "compatible with -n/--no-exec when nested "
-                                "sessions would run. Nested publishes that are "
-                                "already current in the registry are skipped "
-                                "unless --force is set."
+                                "metadata-amend instead of full-building. Nest "
+                                "companions refuse -n/--no-exec; "
+                                "--cascade-plan, --collect-cascade, "
+                                "--consume-cascade-dependencies, and "
+                                "--update-publishers (without a nest action) "
+                                "allow it. Nested publishes that are already "
+                                "current in the registry are skipped unless "
+                                "--force is set."
                         ),
                 },
         )
@@ -333,6 +338,8 @@ class PublishPackageMethod(object):
                                 "--publish-package",
                                 "--build-cascade-dependencies",
                                 "--consume-cascade-dependencies",
+                                "-n",
+                                "--no-exec",
                         ),
                 },
         )
@@ -355,6 +362,8 @@ class PublishPackageMethod(object):
                                 "--publish-package",
                                 "--publish-cascade-dependencies",
                                 "--consume-cascade-dependencies",
+                                "-n",
+                                "--no-exec",
                         ),
                 },
         )
