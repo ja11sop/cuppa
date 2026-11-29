@@ -1,17 +1,16 @@
 # Note: CI / non-interactive console progress starvation
 
-- **Status:** done
+- **Status:** shipped
 - **Related:** ROADMAP `console-ci-progress`;
-  [`archive/console-write-ownership.md`](../archive/console-write-ownership.md);
-  [`archive/quiet-tty-heartbeat.md`](../archive/quiet-tty-heartbeat.md);
-  [`archive/terse-build-action-heartbeat.md`](../archive/terse-build-action-heartbeat.md);
-  [`plans/console-channels.md`](console-channels.md);
+  [`console-write-ownership.md`](console-write-ownership.md);
+  [`quiet-tty-heartbeat.md`](quiet-tty-heartbeat.md);
+  [`terse-build-action-heartbeat.md`](terse-build-action-heartbeat.md);
+  [`plans/console-channels.md`](../plans/console-channels.md);
   `cuppa/__main__.py` launcher; `cuppa.utility.heartbeat.write_line`;
   `cuppa.utility.terminal` (`CUPPA_STDOUT_IS_TTY`, progress TTY);
   `cuppa.output_processor` (`IncrementalSubProcess`, `_emit_transcript`)
-- **Updated:** 2026-11-17
-- **Impact:** `patch` — restore durable progress on the captured pipe for
-  non-interactive consumers; interactive TTY UX unchanged
+- **Updated:** 2026-11-29
+- **Impact:** `patch` — shipped in 1.15.0 — durable CI / pipe transcript
 
 ## Problem
 
@@ -77,14 +76,14 @@ split worse or more common.
 - Removing the launcher pipe (secret masking stays).
 - Dual-writing every durable line to TTY **and** pipe “to be safe” under
   interactive diverting (refused in
-  [`console-write-ownership.md`](../archive/console-write-ownership.md) —
+  [`console-write-ownership.md`](console-write-ownership.md) —
   causes OFFLINE ×2 / shear).
 - Making `-Q` dump full INFO again.
 - Fixing SCons `-j` spurious rebuilds (separate plan).
 
 ## Background (how we got here)
 
-[`console-write-ownership.md`](../archive/console-write-ownership.md) settled:
+[`console-write-ownership.md`](console-write-ownership.md) settled:
 
 > When ultimate console is **not** a TTY: write pipe only (CI capture). Never both.
 

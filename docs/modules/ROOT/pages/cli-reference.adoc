@@ -107,7 +107,7 @@ spellings fold under the canonical flag. Output uses Cuppa console report
 chrome (info `[help]:` chip + tree), not SCons' stock help formatter.
 Which Antora CLI child page owns the narrative for each topic is tabulated
 under <<cli-help-topic-map>>. Plan:
-https://github.com/ja11sop/cuppa/blob/master/design/plans/cli-help-topics.md[cli-help-topics].
+https://github.com/ja11sop/cuppa/blob/master/design/archive/cli-help-topics.md[cli-help-topics].
 
 Running the following command from anywhere in a Cuppa project tree will correctly load the project
 and print SCons' **full** flat dump of registered options:
