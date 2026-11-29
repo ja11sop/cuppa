@@ -83,7 +83,7 @@ The index nests:
   `storage`, `develop`, `output`, `dependencies`, `packages`, `cascade`,
   `toolchains`, `cxx-modules`, `cxx-profiles`, `reports`)
   **└** `plugins` — named dependency / profile / method plugin topics
-  (`boost`, auto-tagged location/package names such as `quince`, …)
+  (`boost`, auto-tagged location/package names such as `quince`, ...)
 * `project` — tip-side flag **count** (sibling of `all`)
   **├** `project-local` — tip `cuppa.add_option` flags (when any)
   **└** `project-dependencies` — tip-constructed location / package

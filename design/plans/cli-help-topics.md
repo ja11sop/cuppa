@@ -1,7 +1,6 @@
 # Note: topic / group / single-option help instead of a flat `--help` dump
 
-- **Status:** done (unreleased) — additive `cuppa help` / `--help-topic=`; bare
-  `--help` stays SCons dump + discoverability trailer
+- **Status:** done
 - **Related:** ROADMAP `cli-help-topics`; `cuppa/core/help_topics.py`,
   `cuppa/core/options.py`, `cuppa/__main__.py`, `cuppa/configure.py`; Antora CLI hub
   [`cli-reference.adoc`](../../docs/modules/ROOT/pages/cli-reference.adoc) and children;
@@ -10,6 +9,10 @@
 - **Updated:** 2026-11-29
 - **Impact:** `patch` (additive); bare `--help` TOC remains a settled non-goal for
   this ship (reopen only if soak shows need)
+
+Unreleased on `feature/cli-help-topics`: additive `cuppa help` / `--help-topic=`
+(macros, tip nest, Antora map, opt-in pager, fuzzy). Bare `--help` stays the
+SCons dump plus discoverability trailer.
 
 ## Problem
 
