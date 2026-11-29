@@ -1,14 +1,15 @@
 # Note: topic / group / single-option help instead of a flat `--help` dump
 
-- **Status:** in progress
+- **Status:** done (unreleased) — additive `cuppa help` / `--help-topic=`; bare
+  `--help` stays SCons dump + discoverability trailer
 - **Related:** ROADMAP `cli-help-topics`; `cuppa/core/help_topics.py`,
   `cuppa/core/options.py`, `cuppa/__main__.py`, `cuppa/configure.py`; Antora CLI hub
   [`cli-reference.adoc`](../../docs/modules/ROOT/pages/cli-reference.adoc) and children;
   console report patterns
   [`archive/console-report-patterns.md`](../archive/console-report-patterns.md)
-- **Updated:** 2026-11-28
-- **Impact:** `patch` while additive (`cuppa help` / `--help-topic=`); `minor` if bare
-  `--help` becomes a TOC later
+- **Updated:** 2026-11-29
+- **Impact:** `patch` (additive); bare `--help` TOC remains a settled non-goal for
+  this ship (reopen only if soak shows need)
 
 ## Problem
 
@@ -328,8 +329,9 @@ tree (exit 2).
     — hub map on `cli-reference.adoc#cli-help-topic-map`; each `cli/*.adoc`
     child TIP points at matching `cuppa help` topics.
 15. ~~Bare `--help` TOC product call~~ **Settled:** keep SCons flat dump +
-    discoverability trailer; reopen only if soak shows need. Pager / fuzzy next.
-16. Optional shared runtime constraint table (follow-on).
+    discoverability trailer; reopen only if soak shows need.
+16. Pager (opt-in) + fuzzy resolve / `Did you mean`. **Done**
+17. Optional shared runtime constraint table (follow-on; not required to close).
 
 ## Open questions
 
@@ -357,7 +359,7 @@ tree (exit 2).
 |-------|--------|
 | Problem / design space | Done |
 | Spike intercept + bootstrap topics | **Done** |
-| Product call on bare `--help` default | Deferred — keep SCons dump |
+| Product call on bare `--help` default | **Settled** — keep SCons dump + trailer |
 | Co-located `help_spec` / `topics=` | **Done** for configure / storage / develop / output |
 | Settled: `build` (not overlapping `common`); curated `scons` | **Settled** |
 | Topic `scons` + `build` + SCons multi-home into output/build | **Done** — `scons_help.py` catalog-only; variants tagged `build`; `-Q`/`-s` in `output` |
