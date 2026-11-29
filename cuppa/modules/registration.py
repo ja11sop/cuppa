@@ -91,6 +91,13 @@ def try_load_module( package, name, path ):
             finally:
                 if filehandle:
                     filehandle.close()
+            # ``imp.find_module`` returns the package *directory* for packages;
+            # callers (and ``dirname`` for child walks) expect ``__file__`` /
+            # ``__init__.py`` the way importlib does on 3.12+.
+            if module is not None:
+                mod_file = getattr( module, "__file__", None )
+                if mod_file:
+                    pathname = mod_file
         except ImportError:
             pass
 
@@ -155,14 +162,21 @@ def __call_classmethod_for_classes_in_module( package, name, path, method, *args
 
     module, pathname = try_load_module( package, name, path )
     if module:
-        from os.path import dirname
+        from os.path import dirname, isdir
         # Packages like ``cuppa.variants`` / ``cuppa.dependencies`` expose
         # children via ``__all__`` / ``get_module_list`` without importing them
         # as attributes. Prefer that list so nested packages (e.g.
         # ``cuppa.dependencies.boost``) are not walked as option modules —
         # leaf modules often import them, which previously caused recursion.
         parent_package = package + "." + name if package else name
-        child_path = dirname( pathname ) if pathname else path
+        # File pathnames → parent dir; package-dir pathnames (legacy ``imp``)
+        # are already the child search root.
+        if not pathname:
+            child_path = path
+        elif isdir( pathname ):
+            child_path = pathname
+        else:
+            child_path = dirname( pathname )
 
         for member_name in dir( module ):
             member = getattr( module, member_name )
