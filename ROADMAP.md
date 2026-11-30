@@ -11,13 +11,26 @@ Use this document to see what is shipped today, what is planned next, and what i
 
 When code and this roadmap disagree on *current* behaviour, **code and the Antora docs are authoritative**; update this file in the same change.
 
-**As of:** 2026-11-29
+**As of:** 2026-11-30
 
 ---
 
-## 1.16.0 cycle focus (open)
+## 1.15.1 cycle focus (open)
 
-Minor cycle after **1.15.0**. Internal/side fixture actions and shareable
+Patch cycle after **1.15.0**. Fix duplicate `Build` / `BuildTest` dual-action
+conflict when package-library staging embeds `$ORIGIN` RPATH ([#420](https://github.com/ja11sop/cuppa/pull/420)).
+**1.16.0** candidates (internal/side actions, Antora supplemental UI extract)
+stay deferred until this patch ships and the minor cycle reopens.
+
+| Area | Status in 1.15.1 |
+|------|------------------|
+| Package stage RPATH duplicate Build | **Ready** — on master via [#420](https://github.com/ja11sop/cuppa/pull/420); `Program()` `LINKFLAGS` carries `$ORIGIN` / `$ORIGIN/lib` so a second Build of the same target keeps an identical action — [`package-runtime-deploy.md`](design/archive/package-runtime-deploy.md) |
+
+---
+
+## 1.16.0 cycle focus (next)
+
+Minor cycle after **1.15.1**. Internal/side fixture actions and shareable
 Antora supplemental UI are the near-term candidates; CMake Option E and
 longer-running deferred items stay on the backlog as capacity allows.
 
