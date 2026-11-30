@@ -18,6 +18,7 @@ from cuppa.package_managers.stage_package_libraries import (
         ensure_package_runtime_rpath,
         package_runtime_rpath_linkflags,
         package_shared_library_files,
+        program_linkflags_with_package_runtime_rpath,
         should_stage_package_libraries,
         stage_directory_for_program,
         stage_package_libraries_for_programs,
@@ -150,6 +151,30 @@ def test_ensure_package_runtime_rpath_appends( monkeypatch ):
             "-Wl,-rpath,$$ORIGIN",
             "-Wl,-rpath,$$ORIGIN/lib",
     ]
+
+
+def test_program_linkflags_merges_env_extras_and_rpath( monkeypatch ):
+    monkeypatch.setattr( "cuppa.build_platform.name", lambda: "Linux" )
+    env = _FakeEnv( LINKFLAGS=[ "-rdynamic", "-Wl,-rpath=." ] )
+    merged = program_linkflags_with_package_runtime_rpath(
+            env,
+            extra_linkflags=[ "-Wl,-rpath=.", "-Wl,--as-needed" ],
+    )
+    assert merged == [
+            "-rdynamic",
+            "-Wl,-rpath=.",
+            "-Wl,--as-needed",
+            "-Wl,-rpath,$$ORIGIN",
+            "-Wl,-rpath,$$ORIGIN/lib",
+    ]
+    # Shared construction env unchanged (Build must not bleed RPATH).
+    assert env["LINKFLAGS"] == [ "-rdynamic", "-Wl,-rpath=." ]
+
+
+def test_program_linkflags_windows_skips_rpath( monkeypatch ):
+    monkeypatch.setattr( "cuppa.build_platform.name", lambda: "Windows" )
+    env = _FakeEnv( LINKFLAGS=[ "/DEBUG" ] )
+    assert program_linkflags_with_package_runtime_rpath( env ) == [ "/DEBUG" ]
 
 
 def test_stage_directory_linux_uses_lib( monkeypatch, tmp_path: Path ):

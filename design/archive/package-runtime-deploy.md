@@ -120,7 +120,7 @@ env.CollectPackageLibraries(
 | Topic | Choice |
 |-------|--------|
 | Stage layout | Sibling ``lib/`` next to the program (`$ORIGIN/lib`); Windows DLLs beside the exe |
-| RPATH | Always ensure `$ORIGIN` + `$ORIGIN/lib` (Darwin `@loader_path`) inside Stage and Build default; dedupe; never absolute cache paths |
+| RPATH | Always ensure `$ORIGIN` + `$ORIGIN/lib` (Darwin `@loader_path`) inside Stage and Build default; dedupe; never absolute cache paths. On ``env.Build``, pass those flags as ``Program()`` ``LINKFLAGS`` (not only post-node mutation) so a second Build of the same target keeps an identical action |
 | Library set | Package link contributions (`shared` + `libpath` + `library_prefix`); all soname/realpath files matching each stem; no `NEEDED` walk yet; no `all=True` yet |
 | Copy vs symlink | **Copy** always |
 | Clean | Staged Install nodes are ``Clean``ed against the program |

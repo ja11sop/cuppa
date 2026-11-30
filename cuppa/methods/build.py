@@ -57,6 +57,7 @@ class BuildMethod:
 
         from cuppa.package_managers.stage_package_libraries import (
                 package_shared_library_files,
+                program_linkflags_with_package_runtime_rpath,
                 should_stage_package_libraries,
                 stage_package_libraries_for_programs,
         )
@@ -70,19 +71,30 @@ class BuildMethod:
         # Objects from prior env.Module(...) calls in this sconscript.
         objects.extend( Flatten( [ env.get( '_cuppa_module_objects', [] ) ] ) )
 
+        program_kwargs = dict( kwargs )
+        if stage_sources:
+            # Put ORIGIN / loader_path RPATH on this Program() call only —
+            # do not AppendUnique onto the shared construction env (that would
+            # bleed into later Builds that pass stage_package_libraries=False
+            # in the same sconscript). Embedding in the builder kwargs keeps
+            # a second Build of the same target (duplicate tip names) on an
+            # identical action; mutating the node env after Program() did not.
+            program_kwargs[ "LINKFLAGS" ] = program_linkflags_with_package_runtime_rpath(
+                    env,
+                    extra_linkflags=program_kwargs.get( "LINKFLAGS" ),
+            )
+
         program = env.Program( exe,
                                objects,
                                LIBS = all_libs,
                                DYNAMICLIBS = env['DYNAMICLIBS'] + LIBS + DYNAMICLIBS + SHAREDLIBS,
                                STATICLIBS = env['STATICLIBS'] + STATICLIBS,
-                               **kwargs )
+                               **program_kwargs )
 
         if stage_sources:
-            # RPATH on the program node only — do not AppendUnique onto the
-            # shared construction env (that would bleed into later Builds that
-            # pass stage_package_libraries=False in the same sconscript).
+            # RPATH already on the Program() clone; stage copies only.
             staged = stage_package_libraries_for_programs(
-                    env, program, apply_rpath=True,
+                    env, program, apply_rpath=False,
             )
             if staged:
                 cuppa.progress.label_terse_action(
