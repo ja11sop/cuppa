@@ -17,6 +17,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- ``env.Build`` / ``env.BuildTest`` with default package-library staging no
+  longer raises SCons ``Two environments with different actions`` when the same
+  program target is registered twice (for example a duplicated name in a tip
+  ``BuildTest`` list). Relocatable ``$ORIGIN`` / ``$ORIGIN/lib`` RPATH is now
+  passed on the ``Program()`` call instead of mutating the first node's env
+  afterwards, so both registrations keep an identical link action. Regression
+  from 1.15.0 package-runtime stage/collect ([#413](https://github.com/ja11sop/cuppa/pull/413)).
+
 ### Security
 
 ## [1.15.0] - 2026-11-29

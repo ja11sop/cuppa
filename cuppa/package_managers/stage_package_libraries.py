@@ -150,8 +150,43 @@ def ensure_package_runtime_rpath( env, platform_name=None ):
         env.AppendUnique( LINKFLAGS = flags )
 
 
+def program_linkflags_with_package_runtime_rpath(
+        env, extra_linkflags=None, platform_name=None,
+):
+    """Return ``LINKFLAGS`` for one ``Program()`` call including ORIGIN RPATH.
+
+    Merges ``env['LINKFLAGS']``, optional per-call ``extra_linkflags``, and
+    :func:`package_runtime_rpath_linkflags`, preserving order and dropping
+    duplicates. Pass the result as ``LINKFLAGS=`` to ``env.Program(...)`` so
+    the builder clones an env that already embeds relocatable RPATH.
+
+    Post-``Program`` mutation of the node env alone is not enough: a second
+    ``Build`` / ``BuildTest`` of the same target (duplicate tip names, shared
+    final path) would register a different action (with vs without ORIGIN) and
+    SCons raises ``UserError: Two environments with different actions…``.
+    """
+    flags = package_runtime_rpath_linkflags( platform_name=platform_name )
+    merged = []
+    for item in Flatten( [
+            env.get( "LINKFLAGS", [] ),
+            extra_linkflags if extra_linkflags is not None else [],
+            flags,
+    ] ):
+        if item is None or item == "":
+            continue
+        if item not in merged:
+            merged.append( item )
+    return merged
+
+
 def ensure_package_runtime_rpath_on_nodes( nodes, platform_name=None ):
-    """AppendUnique RPATH onto each program node's build env (post-``Program``)."""
+    """AppendUnique RPATH onto each program node's build env (post-``Program``).
+
+    Prefer :func:`program_linkflags_with_package_runtime_rpath` on the
+    ``Program()`` call when the program is created through ``env.Build`` so
+    repeated Builds of the same target keep identical actions. This helper
+    remains for ``StagePackageLibraries`` after an existing program node.
+    """
     flags = package_runtime_rpath_linkflags( platform_name=platform_name )
     if not flags:
         return

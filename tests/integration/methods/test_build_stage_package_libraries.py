@@ -260,6 +260,39 @@ def test_build_stages_shared_package_libs_for_detached_run( tmp_path ):
     assert not any( path.exists() for path in staged )
 
 
+def test_build_duplicate_target_with_stage_keeps_identical_actions( tmp_path ):
+    """Regression: post-Program RPATH mutation made a second Build of the same
+    target register a different link action (SCons UserError)."""
+    publisher = tmp_path / "publisher"
+    _write_shared_publisher( publisher )
+    assert_success(
+            run_cuppa( publisher, "--dbg", timeout=360, extra_env=own_home( tmp_path ) )
+    )
+
+    tip = tmp_path / "tip"
+    tip.mkdir()
+    storage = tmp_path / "storage"
+    _write_tip( tip, os.path.relpath( str( publisher ), str( tip ) ), stage=True )
+    write_sconscript(
+            tip,
+            "Import('env')\n"
+            "env.Build('widget_tip', 'main.cpp')\n"
+            "env.Build('widget_tip', 'main.cpp')\n",
+    )
+
+    result = run_cuppa(
+            tip,
+            "--dbg",
+            "--develop",
+            "--storage-root={}".format( storage ),
+            timeout=360,
+            extra_env=own_home( tmp_path ),
+    )
+    assert_success( result )
+    assert "Two environments with different actions" not in result.stdout
+    assert find_final_binaries( tip, "widget_tip" )
+
+
 def test_build_stage_package_libraries_false_skips_stage( tmp_path ):
     publisher = tmp_path / "publisher"
     _write_shared_publisher( publisher )
