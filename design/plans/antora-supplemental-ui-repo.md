@@ -7,7 +7,7 @@
   [`shiki-syntax-highlighting.md`](shiki-syntax-highlighting.md);
   [`docs/supplemental-ui/`](../../docs/supplemental-ui/);
   [`docs/playbook.yml`](../../docs/playbook.yml)
-- **Updated:** 2026-11-14
+- **Updated:** 2026-12-03
 - **Impact:** `none` for Cuppa product/CLI; docs CI / playbook wiring only. Other repos
   consume the shared overlay as their own docs dependency.
 
@@ -82,6 +82,37 @@ ui:
 Exact install mechanism (npm package vs git submodule vs release zip) is an open decision —
 prefer whatever docs CI already understands and pins reproducibly.
 
+## File inventory (`sui-inventory`, settled 2026-12-03)
+
+Measured on `master` at 1.17.0.dev: **16 files, 3,264 lines**. The
+`--cuppa-*` token namespace is dense but mechanical — **727 occurrences,
+~90 distinct tokens** across the CSS layer; the only content-coupled class
+names outside the supplemental tree are `.cuppa-output` / `.cuppa-cli-example`
+in **4 adoc pages** (11 mentions: `dependencies/managing/{wiping,purging,
+removing,force-wiping}.adoc`), so the content rename surface is small. The
+expensive part is the CSS/JS identifier rename, not the prose.
+
+| File | Lines | Layer | Rename / split notes |
+|------|------:|-------|----------------------|
+| `css/cuppa.css` | 1,533 | **Core** | The bulk. Brand-agnostic mechanics (nav, type, tables, admonitions, callouts, pagination); `--cuppa-*` tokens + Material icon masks. Rename → neutral (`site-overlay.css`); `--cuppa-*` → `--doc-*` (or `--aui-*`). No Cuppa-specific selectors beyond the token namespace |
+| `css/cuppa-output.css` | 264 | **Core** (pattern) | Report-sample chrome + console tokens. Content-coupled class names (`.cuppa-output`, `.cuppa-info`, `.cuppa-notice`, …) travel with the rename; 4 adoc pages and the archive sample plan reference these classes |
+| `css/cuppa-palette-{cup-of-tea,harbour,forest,aubergine}.css` (×4) | 110–145 each | **Theme pack** | Full light + `prefers-color-scheme: dark` token contracts. Cuppa's reference pack; ids stay (`cup-of-tea` is the cold-start default in `head-styles.hbs`) |
+| `partials/head-styles.hbs` | 44 | **Core** (pattern) | Keeps `site.css`, links palettes + component sheets, early paint script. Palette list is theme data — the shared version should accept a theme variable or a bundled default set rather than hard-coding four links |
+| `partials/edit-this-page.hbs` | 25 | **Core** | Width + palette toggles (`cuppa-doc-width` / `cuppa-doc-palette` classes, `localStorage` keys `cuppa-doc-width` / `cuppa-doc-palette`). Generic once identifiers are neutral |
+| `js/cuppa-scroll-panels.js` | 483 | **Core** | Wide-panel pan / snap / fades. Generic; internal `cuppa-scroll-panel*` class names neutralise mechanically |
+| `js/cuppa-doc-width.js` | 122 | **Core** | Article-width cycle + `localStorage`. Generic |
+| `js/cuppa-doc-palette.js` | 144 | **Core** (mechanism) | Cycles `link[data-cuppa-palette]`; reads the theme from linked sheets, so the theme pack supplies data and this stays shared |
+| `js/cuppa-cli-copy.js` | 76 | **Core** | Copy toolbox for `pre.cuppa-output.cuppa-cli-example`. Generic once the example class names neutralise |
+| `partials/header-content.hbs` | 72 | **Brand** | Cuppa nav IA, page links, GitHub/PyPI marks. Consumer repo, not shared (except as a worked example) |
+| `partials/footer-content.hbs` | 12 | **Brand** + Core script loads | Brand text; the four `<script>` tags are core wiring the consumer's brand partial must keep |
+| `img/cuppa-mark.svg`, `img/cuppa-wordmark.svg` | 6 each | **Brand** | Cuppa marks. Consumer repo (or `themes/cuppa/brand`) |
+
+**Split finish line:** after `sui-move-core` + `sui-theme-cuppa`, everything
+above the two Brand rows lives in the shared repo; cuppa keeps the header /
+footer partials + marks and a playbook pin. The visual acceptance check stays
+the six audit pages from `antora-ui-bundle.md` (hub, long tutorial, dense
+tables, admonitions/listings, nested nav, search + pagination).
+
 ## Relationship to `antora-ui-bundle.md`
 
 | Concern | Owner plan |
@@ -130,6 +161,6 @@ When this ships, update `antora-ui-bundle.md` paths to the shared repo (or mark 
 | Slice | Status |
 |-------|--------|
 | Problem / split / risks | **This plan** |
-| File inventory (core vs theme vs brand) | Todo |
+| File inventory (core vs theme vs brand) | **Done** — settled table + rename surface above |
 | Repo bootstrap + Cuppa playbook pin | Todo |
 | Second consumer proof | Todo (optional) |
