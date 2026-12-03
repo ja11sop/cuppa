@@ -15,18 +15,34 @@ When code and this roadmap disagree on *current* behaviour, **code and the Antor
 
 ---
 
+## 1.17.0 cycle focus (open)
+
+Minor cycle after **1.16.0**. Internal/side fixture actions and shareable
+Antora supplemental UI are the near-term candidates; CMake Option E and
+longer-running deferred items stay on the backlog as capacity allows.
+
+| Area | Status in 1.17.0 |
+|------|------------------|
+| Internal / side actions (fixture graph) | **Candidate** — nodes pulled only by `Requires`/`Depends`, not `NotifyProgress`/`Finished`; keep `Run`/`Command` progress semantics — [`internal-side-actions.md`](design/plans/internal-side-actions.md) |
+| Shareable Antora supplemental UI repo | **Candidate** — extract candy for multi-repo reuse; Cuppa keeps themes — [`antora-supplemental-ui-repo.md`](design/plans/antora-supplemental-ui-repo.md) |
+| GitLab CMake staging / drive CMake | **Carry-forward** — Option E inplace + publish-cli: [`cmake-drive-and-package-staging.md`](design/plans/cmake-drive-and-package-staging.md) |
+| Boost package identity (`-patched` / `-clean`) | **Deferred** — [`boost-updates.md`](design/plans/boost-updates.md) |
+| Sconscript dynamic `Import(name)` / MSVC `/Fd` under `--parallel` | **Deferred** |
+
+---
+
 ## 1.16.0 cycle focus (shipped 2026-11-30)
 
 Minor cycle after **1.15.0**. Ships the package-runtime stage RPATH dual-action
 fix ([#420](https://github.com/ja11sop/cuppa/pull/420)). Internal/side actions
-and Antora supplemental UI extract remain candidates for the next open cycle;
-CMake Option E and longer-running deferred items stay on the backlog.
+and Antora supplemental UI extract carried to **1.17.0**; CMake Option E and
+longer-running deferred items stay on the backlog.
 
 | Area | Status in 1.16.0 |
 |------|------------------|
 | Package stage RPATH duplicate Build | **Shipped** — `Program()` `LINKFLAGS` carries `$ORIGIN` / `$ORIGIN/lib` so a second Build of the same target keeps an identical action — [#420](https://github.com/ja11sop/cuppa/pull/420) — [`package-runtime-deploy.md`](design/archive/package-runtime-deploy.md) |
-| Internal / side actions (fixture graph) | **Carry-forward** — nodes pulled only by `Requires`/`Depends`, not `NotifyProgress`/`Finished`; keep `Run`/`Command` progress semantics — [`internal-side-actions.md`](design/plans/internal-side-actions.md) |
-| Shareable Antora supplemental UI repo | **Carry-forward** — extract candy for multi-repo reuse; Cuppa keeps themes — [`antora-supplemental-ui-repo.md`](design/plans/antora-supplemental-ui-repo.md) |
+| Internal / side actions (fixture graph) | **Carry-forward** → **1.17.0** — [`internal-side-actions.md`](design/plans/internal-side-actions.md) |
+| Shareable Antora supplemental UI repo | **Carry-forward** → **1.17.0** — [`antora-supplemental-ui-repo.md`](design/plans/antora-supplemental-ui-repo.md) |
 | GitLab CMake staging / drive CMake | **Carry-forward** — Option E inplace + publish-cli: [`cmake-drive-and-package-staging.md`](design/plans/cmake-drive-and-package-staging.md) |
 | Boost package identity (`-patched` / `-clean`) | **Deferred** — [`boost-updates.md`](design/plans/boost-updates.md) |
 | Sconscript dynamic `Import(name)` / MSVC `/Fd` under `--parallel` | **Deferred** |
@@ -39,7 +55,7 @@ Minor cycle after **1.14.2**. Durable CI console progress, pkg-config search
 path for package deps, package runtime stage/collect, structured `cuppa help`
 / `--help-topic=`, and the terse+`-j` spurious-rebuild fix; design plans under
 `design/archive/`. Internal/side actions and supplemental-ui extract carried
-forward past **1.16.0**.
+to **1.17.0**.
 
 | Area | Status in 1.15.0 |
 |------|------------------|
